@@ -1,3 +1,5 @@
+# 注意：此版本已弃用。请前往 dcloud-universal 分支。
+
 # 🎓 Valencia University Check-in System — DCloud Edition
 
 A private attendance system for the fictional Valencia University, built with uni-app (Vue 3) and **uniCloud on Alipay Cloud**. It runs on H5 and Android, and is maintained as a parallel implementation alongside the Supabase edition.
