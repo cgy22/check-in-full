@@ -38,3 +38,14 @@ temp/
 # Local test data
 test-data/
 fixtures/private/
+
+# Archives and generated packages
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+
+# Office temporary/lock files
+~$*
