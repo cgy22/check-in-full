@@ -46,3 +46,6 @@ fixtures/private/
 *.tar
 *.tar.gz
 *.tgz
+
+# Office temporary/lock files
+~$*

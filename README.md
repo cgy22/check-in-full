@@ -1,265 +1,375 @@
-# 我懂签到 — DCloud / uniCloud 版
+# 🎓 我懂签到 — Universal Check-in System（DCloud Edition）
 
-通用签到系统（DCloud 版）。uni-app + Vue 3 客户端，后端运行在 **uniCloud 支付宝云**，支持 H5 与 Android。
+A production-oriented attendance system for general check-in scenarios, built with uni-app (Vue 3) and **uniCloud on Alipay Cloud**. It runs on H5 and Android, and is maintained as a parallel implementation alongside the Supabase edition.
 
-> 本仓库为专有软件，版权归作者所有，保留所有权利。未经书面许可，不得复制、分发、修改、再许可或用于商业用途。
-
----
-
-## 一、项目简介
-
-「我懂签到」是一个不绑定学校、公司或组织的通用签到工具。组长创建小组、邀请成员，发起一场有明确时间窗的签到；成员使用动态码或二维码完成签到；活动结束后可以补签、查看出勤并导出 CSV。
-
-本项目已脱离早期的校园演示场景，界面、文案和交互均按通用场景设计，并与 Supabase 版保持相同的产品范围。
+> **Proprietary.** This repository and every file in it are proprietary. No permission is granted to copy, distribute, sublicense, modify, publish, or use any part of this project without prior written authorization from Dorn Hub.
 
 ---
 
-## 二、本次改版内容
+## 🔀 Parallel Branch
 
-- **品牌更名**：应用名称统一为「我懂签到」，移除旧学校名称、校徽式标识和校园文案。
-- **账号注册简化**：注册表单只保留「用户名（选填）」「密码」「确认密码」。
-  - 用户名留空时自动生成默认用户名。
-  - 用户号由云端生成，登录、添加成员、注销账号都使用用户号。
-  - 注册页不再询问入学年份或专业。
-- **班级改为小组**：所有用户可见的位置统一使用「小组」「组长」「成员」。
-- **新增按用户号添加成员**：除邀请码加入外，组长可以在小组详情中直接输入对方用户号，把已注册用户加入小组。
-- **个人资料简化**：设置页只修改用户名与密码；成员列表、签到结果、出勤统计不再展示年级和专业。
-- **README 与 AI 记录重写**：按当前通用签到版本重新整理。
+The Supabase implementation is maintained in its own branch with equal status. This README documents only the DCloud / uniCloud implementation; the Supabase backend, schema, authentication, and deployment are intentionally not repeated here.
 
-### 兼容说明
-
-云数据库集合、字段名和云函数名保持不变，避免破坏已有数据。`vu_accounts` 中仍有 `student_id`、`enrollment_year`、`major_code` 等历史字段，集合名也继续使用 `vu_classes` / `vu_members`，但页面不再展示这些概念。注册和资料更新时前端会写入兼容默认值，**已有账号和用户号不受影响**。
-
-本次后端只新增了一个方法：
-
-```text
-add_class_member_by_student_id({ p_class_id, p_student_id })
-```
-
-位于 `uniCloud-alipay/cloudfunctions/valencia-checkin/classes.js`，只允许小组组长调用。
+Both branches share the same product scope, visual direction, and proprietary license. They are independent implementations.
 
 ---
 
-## 三、账号体系
+## 🚀 Quick Start
 
-- 注册时由云端自动生成 **12 位数字用户号**，作为唯一登录账号。
-- 用户名选填，2–50 个字符；留空时自动生成默认用户名。
-- 密码至少 8 位，必须同时包含字母和数字，不能有空格。
-- 没有邮箱、手机号或“忘记密码”入口；用户号丢失后无法找回。
-- 注册成功后需要二次输入用户号确认，并勾选“已保存”才能进入应用。
-- 支持修改用户名、修改密码、退出登录、注销账号。
-
-> 用户号是登录与添加成员的唯一凭据。请提醒用户妥善保存。
-
----
-
-## 四、小组
-
-- 创建小组后，创建者自动成为**组长**。
-- 每个小组有一个 8 位邀请码，有效期可选 1 小时、24 小时、7 天或 30 天。
-- 成员可以通过邀请码加入小组。
-- 组长还可以在小组详情中**按用户号添加成员**，无需邀请码。
-- 组长可以查看成员、移除成员、发布签到、查看出勤、删除小组。
-- 普通成员可以退出小组；组长不能退出，只能删除小组。
-
-按用户号添加成员的规则：
-
-1. 调用者必须是该小组组长。
-2. 用户号必须是 12 位数字，且对应账号已注册、未注销。
-3. 不能添加自己，也不能重复添加已在小组中的用户。
-4. 添加成功后，对方会出现在成员列表；未来活动在读取名单时会按 roster_at 和加入区间判断是否应签，未签到记录按需合成，已开始或已结束的活动不追溯。
-
----
-
-## 五、签到
-
-- 组长只能为自己创建的小组发布签到。
-- 两种时间模式：
-  - 发布后立即开始，持续 1–10080 分钟。
-  - 指定本地日期时间和时区，由云函数转为 UTC。
-- 签到方式：六位动态码、二维码、或两者同时启用。
-- 动态码每 30 秒轮换；接受上一时间片，并标记为“上一轮码”。
-- 同一时间片失败 5 次触发限流。
-- 可选 1 km 地理范围校验，以发布者设备位置为圆心。
-- 可选设备绑定；启用前会提示换机风险。
-- 支持突击签到：开始前对参与者隐藏。
-- 组长不参与签到，也不计入出勤统计。
-- 未开始的活动可以删除，进行中的活动可以提前结束。
-
----
-
-## 六、补签与统计
-
-- 活动结束后，未签到成员可以提交 10–500 字补签申请，每人最多 3 次。
-- 待审批申请可以撤回；组长可以批准或驳回，并填写备注。
-- 批准后记录变为已签到（补签方式）；驳回保留未签到。
-- 组长可以查看每场签到的结果、每个成员的出勤率、单个成员的历史明细。
-- 支持导出 CSV：
-  - H5：直接下载。
-  - Android：复制到剪贴板。
-- CSV 只包含用户号、用户名、签到状态、方式、时间、距离、设备、补签状态等通用字段，不再包含年级和专业。
-
----
-
-## 七、技术栈与架构
-
-| 层 | 技术 |
-|---|---|
-| 客户端 | uni-app、Vue 3、Composition API |
-| 目标平台 | H5、Android App |
-| 后端 | uniCloud 支付宝云 |
-| 云函数 | `valencia-checkin`（Node.js） |
-| 数据库 | uniCloud 云数据库 |
-| 认证 | 云函数签发并校验会话 token |
-| 密码 | 服务端 `scrypt` 加盐摘要 |
-| 人机验证 | 云函数生成的图片验证码 |
-| 二维码 | 内置编码器 |
-| CSV | 纯前端生成 |
-
-H5 与 Android 都通过 `uniCloud.callFunction` 调用 `valencia-checkin`。集合权限禁止客户端直接读写，所有业务操作在云函数中完成鉴权、角色校验和数据校验。
-
-签到状态、动态码和时间片都以云函数服务器时间为准；绝对时间发布时按所选时区转换。客户端只提交 `SHA-256(event_id | user_id | code)`。
-
----
-
-## 八、快速开始
-
-### 环境要求
-
-- HBuilderX（Vue 3 + uniCloud）
-- 一个可用的支付宝云空间
-- 如需发布 Android，需要对应的 DCloud AppID 和签名证书
-
-### 导入与运行
-
-1. 用 HBuilderX 导入本目录。
-2. 将 `uniCloud-alipay` 关联到目标云空间。
-3. 右键 `uniCloud-alipay/database`，选择**初始化云数据库**；这会创建 13 个 `vu_` 前缀集合，并导入 `vu_majors` 的兼容字典数据。
-4. 上传 `uniCloud-alipay/cloudfunctions/valencia-checkin` 云函数。
-5. 运行 H5，或连接 Android 真机运行。
-
-首次打开后，注册两个账号：
-
-- 账号 A 创建小组，复制邀请码；
-- 账号 B 用邀请码加入；
-- 账号 A 发布签到；
-- 账号 B 输入动态码完成签到；
-- 活动结束后测试补签、审批和出勤导出；
-- 再测试组长在小组详情中按用户号添加账号 B。
-
-### H5 发布
-
-DCloud 版的 H5 线上地址为：
+### 🌐 Open the online H5
 
 ```text
 https://dornhub.eu.org/check-in/
 ```
 
-1. HBuilderX → **发行 → 网站-H5**，产物在 `unpackage/dist/build/web`。
-2. 将完整产物上传到 `/check-in/` 子路径。
-3. `manifest.json` 的 `h5.publicPath` 与 `h5.router.base` 均应为 `/check-in/`。
-4. 将 `dornhub.eu.org` 加入云空间的 **Web 安全域名**。
+No installation is required. Register an account or sign in.
 
-### Android 发布
+### 📱 Install the Android APK
 
-1. 在 `manifest.json` 中设置 DCloud AppID、应用名称、图标和启动图。
-2. 启用 `Barcode` 与 `Geolocation` 模块。
-3. 使用**发行 → 原生 App 云打包**，选择 Android。
-4. 在真机验证相机扫码、定位权限、云函数调用和剪贴板导出。
-5. 覆盖安装时必须保留原包名和签名证书。
-
-每次发布前，同步更新 `utils/config.js` 中的 `APP_VERSION` 与 `static/version.json`。
-
----
-
-## 九、云端部署
-
-### 数据库
-
-`uniCloud-alipay/database` 中的集合：
+Open the repository's **Releases** page and download:
 
 ```text
-vu_accounts       账号与资料
-vu_student_ids    用户号索引
-vu_sessions       登录会话
-vu_majors         兼容字典（请勿删除）
-vu_classes        小组
-vu_members        小组成员
-vu_invites        邀请码
-vu_events         签到活动
-vu_records        签到记录
-vu_appeals        补签申请
-vu_captcha        人机验证
-vu_captcha_rates  验证限流
-vu_audit          审计日志
+wodong-checkin-dcloud-v2.0.0.apk
 ```
 
-本次改版**不需要修改集合结构**。已有环境只需重新上传云函数，让 `add_class_member_by_student_id` 生效。
-
-### 云函数
+The Release also provides the H5 archive:
 
 ```text
-uniCloud-alipay/cloudfunctions/valencia-checkin/
-├── index.js      方法注册与鉴权入口
-├── accounts.js   注册、登录、资料、密码、注销
-├── classes.js    小组、成员、按用户号添加
-├── events.js     签到活动、动态码、记录
-├── appeals.js    补签审批
-└── store.js      数据库适配、校验、事务
+wodong-checkin-dcloud-h5-v2.0.0.zip
 ```
 
-上传后，在 HBuilderX 运行控制台选择云函数连接，确认登录和验证码正常。
+Allow installation from your browser or file manager, then open the app and register or sign in.
+
+### 🛠️ Run from source
+
+1. Use HBuilderX with Vue 3 and uniCloud support, signed in with an account that can access the target Alipay cloud space.
+2. Import this project.
+3. Link `uniCloud-alipay` to the `u1` space (`env-00jy729wygaj`), or create a new space and deploy the database and cloud function there.
+4. Use the deployed database and `valencia-checkin` cloud function for the existing `u1` environment.
+5. Run H5 in a browser, or connect an Android device and run to the device or emulator. In the run console, choose the cloud function connection.
+
+Register one group-owner account and one user account for testing. The owner creates a group and shares the invite code; the user joins, the owner publishes a check-in, and the user submits the code. Results and appeals are available after the event ends.
 
 ---
 
-## 十、目录结构
+## ☁️ Cloud Deployment
+
+### 🗄️ Database and cloud function
+
+1. Link `uniCloud-alipay` to the target Alipay cloud space.
+2. For an empty space, right-click `uniCloud-alipay/database` and choose **Initialize cloud database**. This creates 13 collections prefixed with `vu_`, uploads their schemas and indexes, and imports 12 compatibility dictionary entries into `vu_majors`.
+3. Upload `uniCloud-alipay/cloudfunctions/valencia-checkin`. Login, groups, check-ins, appeals, permissions, and image CAPTCHA share this function.
+4. Re-run the client, open the login page, and load the image CAPTCHA. Then verify registration, group creation, joining, check-in, and appeals with test accounts.
+
+### 🌐 H5 release and hosting
+
+1. In HBuilderX, use **Release → Website-H5**; the output is written to `unpackage/dist/build/web`.
+2. Deploy the complete output to:
 
 ```text
-.
-├── App.vue
-├── main.js
-├── manifest.json
-├── pages.json
-├── components/
-│   ├── ActionSheet.vue
-│   ├── AppHeader.vue
-│   ├── CaptchaGate.vue
-│   ├── CheckinCard.vue
-│   ├── ClassCard.vue
-│   └── MicaCard.vue
-├── composables/
-│   └── useAuth.js
-├── pages/
-│   ├── launch/
-│   ├── auth/
-│   ├── index/
-│   ├── profile/
-│   ├── class/        # 页面路径沿用 class，界面统一称“小组”
-│   ├── checkin/
-│   └── appeal/
-├── utils/
-├── uniCloud-alipay/
-│   ├── cloudfunctions/valencia-checkin/
-│   └── database/
-├── docs/             # 历史设计记录，部分术语可能仍是旧版
-└── README.md
+https://dornhub.eu.org/check-in/
 ```
 
+Keep `index.html`, `assets/`, and `static/`. If the path changes, update `manifest.json` → `h5.publicPath` and `h5.router.base` before rebuilding. The router uses hash mode.
+
+3. For a custom domain or external host, add the actual frontend origin to the cloud space's **Web safe domain** configuration. Include a non-default port when applicable. The default uniCloud hosting domain and `localhost` are available for testing.
+4. After deployment, open the real site, load the CAPTCHA, and verify that static resources and cloud function calls work.
+
+Before each release, update `APP_VERSION` in `utils/config.js` and `version` in `static/version.json` to the same new value.
+
+### 📱 Android build
+
+1. The DCloud App ID is `__UNI__4ED33A5`. The packaging account needs access to that application.
+2. Enable `Barcode` and `Geolocation` in the App modules.
+3. Use **Release → Native App Cloud Packaging**, select Android, then verify login, scanning, and location permissions on a real device.
+
+If you need to update an existing Android installation, keep its original package name and signing certificate. Changing only the DCloud App ID is not enough for an in-place update.
+
 ---
 
-## 十一、安全说明
+## ✨ Features
 
-- 云数据库集合权限禁止客户端直接读写。
-- 所有业务操作在云函数内校验登录状态、角色和数据归属。
-- 密码使用 `scrypt` 加盐摘要存储。
-- 签到码明文不落库，只保存哈希。
-- 人机验证票据一次性使用，并绑定操作用途与账号。
-- 按用户号添加成员只能由组长调用，云函数会再次校验组长身份。
+- Registration with an optional username and a password; the system generates a 12-digit user ID. No legacy profile fields are requested.
+- Login, session restore, profile and password changes, logout, and account deletion. There is no email field and no email-based password recovery; users must keep their user ID.
+- Group owners can create groups, view members, remove members, and delete groups. Users join with an 8-character invite code and can leave. Owners can also add a registered user by 12-digit user ID, without an invite code. Invite validity is 1 hour, 24 hours, 7 days, or 30 days.
+- Owners publish check-ins for their own groups: start immediately or at a chosen local date/time and timezone, up to 7 days. Supports six-digit code, QR code, or both; surprise mode; 1 km location check; and device binding. Owners can delete not-started events or end active events early. Owners are excluded from attendance.
+- The dynamic code rotates every 30 seconds, and the QR code contains the same six digits. The current and previous slices are accepted, with previous-slice use marked. Each participant gets at most five failures per slice; six digits submit automatically. Android uses native scanning; H5 uses the browser's `BarcodeDetector` when available, with manual input as fallback.
+- After an event ends, a user who missed it can submit a 10–500 character appeal. Pending appeals can be withdrawn; each user may keep at most three active appeals per event. Owners approve or reject with a note; approved appeals count as attendance.
+- Owners can view per-event results, group attendance, and member attendance detail. H5 downloads CSV; Android copies CSV content to the clipboard.
+- The home screen groups active, upcoming, and ended events and reuses its cache when switching filters. Pull-to-refresh fetches fresh data, and the detail page always uses the server's latest result.
 
 ---
 
-## 十二、版权与许可
+## 🛡️ CAPTCHA
 
-Copyright © 2026. All rights reserved.
+| Platform | Registration | Login | Create/join group, publish, profile/password, appeal |
+|---|---|---|---|
+| H5 | Verify first, then form | Image CAPTCHA | Image CAPTCHA |
+| Android | Verify first, then form | Image CAPTCHA | Direct operation |
 
-本仓库及其全部文件为专有软件。未经版权所有者书面许可，任何人不得复制、分发、再许可、修改、发布或将本项目用于商业用途。第三方资源的版权与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+The cloud function generates the image CAPTCHA. A successful verification returns a ticket valid for five minutes and usable once. Tickets are bound to the operation purpose; for signed-in operations they are also bound to the current account. The cloud function validates the session, role, and data permissions for every business operation.
+
+---
+
+## 🧱 Architecture and Layout
+
+H5 and Android call `uniCloud.callFunction` to invoke `valencia-checkin`. The function runs in the Alipay cloud Node.js environment and reads/writes the cloud database. Collection permissions deny direct client reads and writes. Passwords are stored as salted `scrypt` digests; the cloud function issues and validates login sessions.
+
+Event state and dynamic codes use server time. For absolute-time publishing, the cloud function converts the selected timezone's local date/time to UTC; pages display it in the device's local timezone. The client submits a `SHA-256` digest of the event ID, user ID, and six-digit code. Location checks use the publisher's device location as the center and a 1 km radius.
+
+| Path | Purpose |
+|---|---|
+| `pages/` | Login, home, groups, check-ins, appeals, and profile |
+| `components/`, `composables/` | Shared components and session state |
+| `utils/authApi.js` | Cloud function call entry point |
+| `uniCloud-alipay/cloudfunctions/valencia-checkin/` | Login, groups, check-ins, appeals, permissions, and image CAPTCHA |
+| `uniCloud-alipay/database/` | Collection schemas, indexes, and the compatibility dictionary |
+| `manifest.json`, `pages.json` | App, platform, page, and route configuration |
+| `static/` | Icons, splash images, and H5 files |
+
+---
+
+## 🎨 Design
+
+The UI uses deep red `#A51515` and warm background `#F4EFE9`, with translucent cards, serif headings, and a mobile-first layout. The app icon and login page share the same red rounded-square `签` mark. The visual direction follows Dorn Hub's interface conventions.
+
+---
+
+## 🧪 Scenario Notice
+
+This project is a generic attendance tool. All example groups, users, user IDs, locations, attendance events, records, and appeal cases are used only for demonstration, development, and testing.
+
+Do not enter real personal, employee, or organizational data into demonstration environments.
+
+---
+
+## 🎨 Third-Party Assets
+
+The four tab-bar images in `static/tabbar/`:
+
+- `home.png`
+- `home-active.png`
+- `mine.png`
+- `mine-active.png`
+
+come from Microsoft Fluent UI Emoji, copyright Microsoft Corporation, and are used under the MIT License and its original copyright notice.
+
+- Source: https://github.com/microsoft/fluentui-emoji
+- License: https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE
+
+These four images are **excluded from this repository's proprietary license**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full MIT text.
+
+---
+
+## 📜 License
+
+**Proprietary License — All Rights Reserved.**
+
+Copyright © 2021-2026 Dorn Hub. All rights reserved.
+
+This project and all associated source code, database structures, cloud functions, deployment scripts, documentation, visual assets, and design materials are proprietary. No permission is granted to copy, reproduce, distribute, sublicense, sell, modify, adapt, reverse engineer, create derivative works from, or use this project in another product, service, repository, or deployment. Access to this repository does not grant any license, ownership, or usage right.
+
+The four Fluent UI Emoji images remain under the MIT License as described above. All other rights are reserved by Dorn Hub.
+
+---
+
+## ©️ Copyright
+
+Copyright © 2021-2026 Dorn Hub. All rights reserved.
+
+---
+
+## 🥤 Closing
+
+A toast with Prickly Pear juice!
+
+Dorn Hub.
+
+---
+
+# 🎓 我懂签到 — DCloud 版
+
+一个面向通用签到场景的签到系统，基于 uni-app（Vue 3）与 **uniCloud 支付宝云**，运行在 H5 和 Android 端。本实现与 Supabase 版并行维护。
+
+> **专有。** 本仓库及其中所有文件均为 Dorn Hub 的专有财产。未经 Dorn Hub 事先书面授权，任何人不得复制、分发、再许可、修改、发布或使用本项目的任何部分。
+
+---
+
+## 🔀 并行分支
+
+Supabase 实现维护在其自己的分支中，与本分支地位相同。本 README 只介绍 DCloud / uniCloud 实现；Supabase 的后端、数据库结构、认证和部署方式不在本文重复。
+
+两个分支共享相同的产品范围、视觉方向和专有许可证。它们是独立实现。
+
+---
+
+## 🚀 快速开始
+
+### 🌐 访问在线 H5
+
+```text
+https://dornhub.eu.org/check-in/
+```
+
+无需安装。打开地址后注册账号或直接登录。
+
+### 📱 安装 Android APK
+
+打开仓库的 **Releases** 页面，下载：
+
+```text
+wodong-checkin-dcloud-v2.0.0.apk
+```
+
+Release 同时提供 H5 压缩包：
+
+```text
+wodong-checkin-dcloud-h5-v2.0.0.zip
+```
+
+允许浏览器或文件管理器安装应用，然后打开 App 注册或登录。
+
+### 🛠️ 从源码运行
+
+1. 使用支持 Vue 3 和 uniCloud 的 HBuilderX，并登录有权访问目标支付宝云空间的 DCloud 账号。
+2. 导入本项目。
+3. 将 `uniCloud-alipay` 关联到 `u1` 空间（`env-00jy729wygaj`），或新建空间后部署数据库和云函数。
+4. 现有 `u1` 环境可直接使用已部署的数据库和 `valencia-checkin` 云函数。
+5. 在浏览器中运行 H5，或连接 Android 设备后运行到手机/模拟器。运行控制台选择云端云函数连接。
+
+首次测试时注册一个组长账号和一个用户账号。组长建组并分享邀请码，用户加入，组长发布签到，用户提交签到。活动结束后可以查看结果和补签。
+
+---
+
+## ☁️ 云端部署
+
+### 🗄️ 数据库与云函数
+
+1. 将 `uniCloud-alipay` 关联到目标支付宝云服务空间。
+2. 空空间首次部署时，右键 `uniCloud-alipay/database`，选择「初始化云数据库」。会创建 13 个以 `vu_` 开头的集合，上传集合结构和索引，并向 `vu_majors` 导入 12 条兼容字典数据。
+3. 上传 `uniCloud-alipay/cloudfunctions/valencia-checkin`。登录、小组、签到、补签、权限和图片验证码共用这个云函数。
+4. 重新运行客户端，打开登录页并加载图片验证码，然后用测试账号核对注册、建组、加入小组、签到和补签。
+
+### 🌐 H5 发行与托管
+
+1. 在 HBuilderX 选择「发行 → 网站-H5」，产物位于 `unpackage/dist/build/web`。
+2. 将完整产物部署到：
+
+```text
+https://dornhub.eu.org/check-in/
+```
+
+保留 `index.html`、`assets/` 和 `static/`。如果路径变化，先同步修改 `manifest.json` 的 `h5.publicPath` 和 `h5.router.base` 再重新构建。当前使用 hash 路由。
+
+3. 使用自定义域名或外部托管时，把实际前端源加入云空间的 **Web 安全域名** 配置；使用非默认端口时一并填写。uniCloud 默认托管域名和 `localhost` 可用于测试。
+4. 发布后通过实际地址打开登录页，加载验证码，确认静态资源和云函数调用正常。
+
+发版前将 `utils/config.js` 的 `APP_VERSION` 和 `static/version.json` 的 `version` 更新为同一个新值。
+
+### 📱 Android 打包
+
+1. DCloud 应用标识为 `__UNI__4ED33A5`，打包账号需要拥有该应用权限。
+2. 在 App 模块中启用 `Barcode` 和 `Geolocation`。
+3. 在 HBuilderX 选择「发行 → 原生 App 云端打包」，选择 Android，生成 APK 后在真机验证登录、扫码和定位权限。
+
+如果需要覆盖更新已有的 Android 安装，必须沿用原包名和签名证书。只修改 DCloud 应用标识不足以覆盖安装。
+
+---
+
+## ✨ 功能
+
+- 注册时填写可选用户名和密码，系统生成 12 位用户号，不再询问旧资料字段。
+- 支持登录、会话恢复、修改资料和密码、退出及注销账号。没有邮箱字段，也没有邮箱找回密码；用户需要保存好用户号。
+- 组长可以建组、查看成员、移除成员和删除小组。用户可以凭 8 位邀请码加入，也可以退出；组长还可以按 12 位用户号直接添加已注册用户。邀请码有效期可选 1 小时、24 小时、7 天或 30 天。
+- 组长可以为自己的小组发布签到：发布后立即开始，或指定当地日期、时间与时区，最长 7 天。支持六位数字、二维码或两者并用；支持突击签到、1 公里位置校验和设备绑定。组长可以删除未开始活动或提前结束进行中的活动。组长不计入出勤统计。
+- 动态签到码每 30 秒轮换，二维码包含同一组六位数字。接受当前和上一时间片，并标记上一时间片。每位参与者每个时间片最多输错 5 次；输满六位自动提交。Android 使用原生扫码；H5 在支持时使用浏览器 `BarcodeDetector`，不支持时手动输入。
+- 签到结束后，漏签用户可以提交 10–500 字补签理由。待审批申请可以撤回；每名用户每场活动最多保留 3 次未撤回申请。组长可以批准或拒绝并填写备注；批准的补签计入出勤。
+- 组长可以查看单场结果、小组出勤和成员明细。H5 下载 CSV；Android 将 CSV 内容复制到剪贴板。
+- 首页按进行中、未开始、已结束分组，切换筛选时复用缓存。下拉刷新重新请求，详情页以服务端最新结果为准。
+
+---
+
+## 🛡️ 人机验证
+
+| 平台 | 注册 | 登录 | 建组/加入小组、发布、资料/密码、补签 |
+|---|---|---|---|
+| H5 | 先验证，再填写表单 | 图片验证码 | 图片验证码 |
+| Android | 先验证，再填写表单 | 图片验证码 | 直接操作 |
+
+图片验证码由云函数生成。验证成功后获得一张五分钟内有效、限用一次的票据。票据绑定操作用途；已登录操作的票据还绑定当前账号。云函数在每次业务操作时校验会话、角色和数据权限。
+
+---
+
+## 🧱 架构与目录
+
+H5 和 Android 都通过 `uniCloud.callFunction` 调用 `valencia-checkin`。云函数运行在支付宝云的 Node.js 环境，读写云数据库。集合权限禁止客户端直接读写。密码以加盐后的 `scrypt` 摘要保存；登录会话由云函数签发和校验。
+
+活动状态和动态码以服务器时间为准。指定时间发布时，云函数将所选时区的日期和时间换算为 UTC；页面按设备当地时区显示。签到时客户端提交活动标识、用户标识和六位码生成的 `SHA-256` 摘要。位置校验以发布者设备位置为圆心，半径 1 公里。
+
+| 路径 | 用途 |
+|---|---|
+| `pages/` | 登录、首页、小组、签到、补签和个人资料 |
+| `components/`、`composables/` | 公共组件和会话状态 |
+| `utils/authApi.js` | 云函数调用入口 |
+| `uniCloud-alipay/cloudfunctions/valencia-checkin/` | 登录、小组、签到、补签、权限和图片验证码 |
+| `uniCloud-alipay/database/` | 集合结构、索引和账号兼容字典 |
+| `manifest.json`、`pages.json` | 应用、平台、页面和路由配置 |
+| `static/` | 图标、启动图和 H5 文件 |
+
+---
+
+## 🎨 视觉设计
+
+界面采用深红主色 `#A51515`、暖色背景 `#F4EFE9`，使用半透明卡片、衬线标题和移动端优先布局。应用图标和登录页使用同一个红底圆角 `签` 标记。视觉方向参考 Dorn Hub 的界面规范。
+
+---
+
+## 🧪 场景说明
+
+本项目是一个通用签到工具。所有示例小组、用户、用户号、地点、签到活动、记录和补签案例仅用于演示、开发和测试。
+
+请勿在演示环境中录入真实的个人、员工或组织数据。
+
+---
+
+## 🎨 第三方素材
+
+`static/tabbar/` 下的四张底部 tab 图标：
+
+- `home.png`
+- `home-active.png`
+- `mine.png`
+- `mine-active.png`
+
+来自 Microsoft Fluent UI Emoji，版权归 Microsoft Corporation 所有，适用 MIT 许可证及原始版权声明。
+
+- 仓库：https://github.com/microsoft/fluentui-emoji
+- 许可证：https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE
+
+这四张图片**不在本仓库专有许可证的声明范围内**。完整 MIT 文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+---
+
+## 📜 许可证
+
+**专有许可证 — 保留所有权利。**
+
+Copyright © 2021-2026 Dorn Hub. All rights reserved.
+
+本项目及其所有源代码、数据库结构、云函数、部署脚本、文档、视觉资产和设计材料均为 Dorn Hub 的专有财产。未经 Dorn Hub 事先书面授权，任何人不得复制、重现、分发、再许可、出售、修改、改编、翻译、逆向工程、创建衍生作品，或将本项目用于其他产品、服务、仓库或部署。访问本仓库不授予任何许可、所有权或使用权。
+
+四张 Fluent UI Emoji 图片仍按上述 MIT 许可证使用。其余所有权利归 Dorn Hub 所有。
+
+---
+
+## ©️ 版权
+
+Copyright © 2021-2026 Dorn Hub. All rights reserved.
+
+---
+
+## 🥤 结语
+
+敬上一杯刺梨汁
+
+Dorn Hub。
