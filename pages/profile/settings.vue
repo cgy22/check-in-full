@@ -1,0 +1,389 @@
+<template>
+  <view class="settings-page">
+    <AppHeader title="账号设置" subtitle="ACCOUNT SETTINGS" back />
+
+    <view class="settings-shell">
+      <view class="tabs">
+        <view class="tab" :class="{ 'tab--active': tab === 'basic' }" @click="switchTab('basic')">
+          基本资料
+        </view>
+        <view class="tab" :class="{ 'tab--active': tab === 'password' }" @click="switchTab('password')">
+          修改密码
+        </view>
+      </view>
+
+      <MicaCard v-if="tab === 'basic'" class="form-card">
+        <view class="form-card__body">
+          <text class="section-title">基本资料</text>
+          <text class="section-desc">用户名支持 2-50 个字符；用户号生成后不可修改。</text>
+
+          <view class="field">
+            <text class="field__label">用户名</text>
+            <input
+              v-model="basic.fullName"
+              class="field__input"
+              maxlength="50"
+              placeholder="请输入用户名"
+              placeholder-class="field__placeholder"
+            />
+          </view>
+
+
+          <view class="field">
+            <text class="field__label">用户号</text>
+            <view class="readonly-box">{{ profile.student_id }}</view>
+          </view>
+
+          <view v-if="!isApp" class="captcha">
+            <text v-if="!isApp" class="field__label">人机验证</text>
+            <CaptchaGate
+              ref="basicGateRef"
+              action="profile_update"
+              @success="basicToken = $event"
+              @error="basicToken = ''"
+              @expired="basicToken = ''"
+            />
+          </view>
+
+          <button class="primary-btn" :disabled="savingBasic || !canSaveBasic" @click="saveBasic">
+            {{ savingBasic ? '保存中…' : '保存基本资料' }}
+          </button>
+        </view>
+      </MicaCard>
+
+      <MicaCard v-else class="form-card">
+        <view class="form-card__body">
+          <text class="section-title">修改密码</text>
+          <text class="section-desc">新密码至少 8 位，必须同时包含字母和数字。修改后旧密码立即失效。</text>
+
+          <view class="field">
+            <text class="field__label">旧密码</text>
+            <input
+              v-model="password.oldPassword"
+              class="field__input"
+              :password="!showOld"
+              maxlength="64"
+              placeholder="请输入当前密码"
+              placeholder-class="field__placeholder"
+            />
+            <text class="eye" @click="showOld = !showOld">{{ showOld ? '隐藏' : '显示' }}</text>
+          </view>
+
+          <view class="field">
+            <text class="field__label">新密码</text>
+            <input
+              v-model="password.newPassword"
+              class="field__input"
+              :password="!showNew"
+              maxlength="64"
+              placeholder="至少 8 位，字母 + 数字"
+              placeholder-class="field__placeholder"
+            />
+            <text class="eye" @click="showNew = !showNew">{{ showNew ? '隐藏' : '显示' }}</text>
+          </view>
+
+          <view class="field">
+            <text class="field__label">确认新密码</text>
+            <input
+              v-model="password.confirmPassword"
+              class="field__input"
+              :password="!showNew"
+              maxlength="64"
+              placeholder="再次输入新密码"
+              placeholder-class="field__placeholder"
+            />
+          </view>
+
+          <view v-if="!isApp" class="captcha">
+            <text v-if="!isApp" class="field__label">人机验证</text>
+            <CaptchaGate
+              ref="passwordGateRef"
+              action="change_password"
+              @success="passwordToken = $event"
+              @error="passwordToken = ''"
+              @expired="passwordToken = ''"
+            />
+          </view>
+
+          <button class="primary-btn" :disabled="savingPassword || !canSavePassword" @click="savePassword">
+            {{ savingPassword ? '修改中…' : '修改密码' }}
+          </button>
+        </view>
+      </MicaCard>
+    </view>
+  </view>
+</template>
+
+<script setup>
+import { computed, reactive, ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import AppHeader from '../../components/AppHeader.vue'
+import MicaCard from '../../components/MicaCard.vue'
+import CaptchaGate from '../../components/CaptchaGate.vue'
+import { useAuth } from '../../composables/useAuth'
+import { rpc } from '../../utils/authApi'
+import { DEFAULT_ACCOUNT_MAJOR_CODE } from '../../utils/constants'
+import { isValidName, isValidPassword } from '../../utils/validators'
+
+const auth = useAuth()
+const profile = computed(() => auth.profile.value || {})
+
+const tab = ref('basic')
+const basicGateRef = ref(null)
+const passwordGateRef = ref(null)
+const basicToken = ref('')
+const passwordToken = ref('')
+const savingBasic = ref(false)
+const savingPassword = ref(false)
+const showOld = ref(false)
+const showNew = ref(false)
+
+const isApp = (() => {
+  try {
+    return uni.getSystemInfoSync().uniPlatform === 'app'
+  } catch (e) {
+    return false
+  }
+})()
+
+const basic = reactive({
+  fullName: ''
+})
+
+const password = reactive({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: ''
+})
+
+const canSaveBasic = computed(() => {
+  return (
+    !savingBasic.value &&
+    isValidName(basic.fullName) &&
+    (isApp || !!basicToken.value)
+  )
+})
+
+const canSavePassword = computed(() => {
+  return (
+    !savingPassword.value &&
+    password.oldPassword.length >= 8 &&
+    isValidPassword(password.newPassword) &&
+    password.newPassword === password.confirmPassword &&
+    (isApp || !!passwordToken.value)
+  )
+})
+
+function switchTab(next) {
+  if (tab.value === next) return
+  tab.value = next
+  basicToken.value = ''
+  passwordToken.value = ''
+}
+
+function syncForm() {
+  const p = profile.value
+  if (!p || !p.id) return
+  basic.fullName = p.full_name || ''
+}
+
+function resetBasicGate() {
+  basicToken.value = ''
+  if (basicGateRef.value && basicGateRef.value.reset) basicGateRef.value.reset()
+}
+
+function resetPasswordGate() {
+  passwordToken.value = ''
+  if (passwordGateRef.value && passwordGateRef.value.reset) passwordGateRef.value.reset()
+}
+
+async function saveBasic() {
+  if (!canSaveBasic.value) {
+    uni.showToast({ title: isApp ? '请填写用户名' : '请填写用户名并完成人机验证', icon: 'none' })
+    return
+  }
+  savingBasic.value = true
+  try {
+    let ticket = null
+    if (!isApp) {
+      ticket = basicToken.value
+    }
+    const data = await rpc(
+      'update_profile',
+      {
+        p_full_name: basic.fullName.trim(),
+        // 这两个字段仅为兼容既有云端参数，页面不再展示。
+        p_enrollment_year: Number(profile.value.enrollment_year) || new Date().getFullYear(),
+        p_major_code: profile.value.major_code || DEFAULT_ACCOUNT_MAJOR_CODE,
+        p_captcha_ticket: ticket
+      },
+      await auth.ensureAccessToken()
+    )
+    auth.profile.value = data
+    uni.showToast({ title: '资料已保存', icon: 'success' })
+  } catch (e) {
+    uni.showToast({ title: e.message || '保存失败', icon: 'none', duration: 2600 })
+    resetBasicGate()
+  } finally {
+    savingBasic.value = false
+  }
+}
+
+async function savePassword() {
+  if (!canSavePassword.value) {
+    uni.showToast({ title: '请检查旧密码、新密码和确认密码', icon: 'none' })
+    return
+  }
+  if (password.oldPassword === password.newPassword) {
+    uni.showToast({ title: '新密码不能和旧密码相同', icon: 'none' })
+    return
+  }
+
+  savingPassword.value = true
+  try {
+    await rpc(
+      'change_password',
+      {
+        oldPassword: password.oldPassword,
+        newPassword: password.newPassword,
+        ticket: isApp ? null : passwordToken.value
+      },
+      await auth.ensureAccessToken()
+    )
+
+    password.oldPassword = ''
+    password.newPassword = ''
+    password.confirmPassword = ''
+    resetPasswordGate()
+    uni.showToast({ title: '密码已修改', icon: 'success' })
+  } catch (e) {
+    uni.showToast({ title: e.message || '修改失败', icon: 'none', duration: 3000 })
+    resetPasswordGate()
+  } finally {
+    savingPassword.value = false
+  }
+}
+
+onShow(() => {
+  if (!auth.session.value) {
+    uni.reLaunch({ url: '/pages/auth/login' })
+    return
+  }
+  syncForm()
+})
+</script>
+
+<style scoped>
+.settings-page {
+  min-height: 100vh;
+  background: #f4efe9;
+}
+.settings-shell {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 8px 18px 30px;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.tab {
+  flex: 1;
+  padding: 8px 0;
+  text-align: center;
+  border-radius: 8px;
+  font-size: 11px;
+  color: #8f7570;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+.tab--active {
+  color: #a51515;
+  background: rgba(165, 21, 21, 0.07);
+  border-color: rgba(165, 21, 21, 0.16);
+  font-weight: 600;
+}
+.form-card__body {
+  padding: 18px;
+}
+.section-title {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  color: #2d1616;
+}
+.section-desc {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #a98a82;
+}
+.field {
+  position: relative;
+  margin-top: 14px;
+}
+.field-row {
+  display: flex;
+  gap: 12px;
+}
+.field--half {
+  flex: 1;
+  min-width: 0;
+}
+.field__label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 11px;
+  color: #7b5b55;
+}
+.field__input,
+.picker-box,
+.readonly-box {
+  width: 100%;
+  height: 44px;
+  line-height: 44px;
+  padding: 0 13px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(165, 21, 21, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  color: #2d1616;
+}
+.readonly-box {
+  color: #8f7570;
+  background: rgba(255, 255, 255, 0.4);
+}
+.field__placeholder {
+  color: #b9a49f;
+  font-size: 11px;
+}
+.eye {
+  position: absolute;
+  right: 12px;
+  bottom: 13px;
+  font-size: 10px;
+  color: #a98a82;
+}
+.captcha {
+  margin-top: 16px;
+}
+.captcha--auto {
+  margin-top: 0;
+}
+.primary-btn {
+  margin-top: 18px;
+  height: 46px;
+  line-height: 46px;
+  border: none;
+  border-radius: 10px;
+  background: #a51515;
+  color: #fff;
+  font-size: 13px;
+}
+.primary-btn[disabled] {
+  opacity: 0.45;
+}
+</style>
