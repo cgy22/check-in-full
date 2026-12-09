@@ -23,7 +23,7 @@
           <view class="member-card__body">
             <text class="member-name">{{ member.full_name }}</text>
             <text class="member-meta">
-              {{ member.student_id }} · {{ member.enrollment_year }} 级 · {{ member.major_name }}
+              用户号 {{ member.student_id }}
             </text>
             <view class="member-stats">
               <view class="stat">

@@ -36,10 +36,7 @@
                 <text class="meta__label">申请人</text>
                 <text class="meta__value">{{ applicant.full_name }} · {{ applicant.student_id }}</text>
               </view>
-              <view class="meta__row">
-                <text class="meta__label">年级专业</text>
-                <text class="meta__value">{{ applicant.enrollment_year }} 级 · {{ applicant.major_name }}</text>
-              </view>
+
               <view class="meta__row">
                 <text class="meta__label">签到时间</text>
                 <text class="meta__value">{{ startText }} → {{ endText }}</text>
@@ -65,7 +62,7 @@
         <MicaCard v-if="isCreator && appeal.status === 'pending'" class="action-card">
           <view class="action-card__body">
             <text class="section-title">审批</text>
-            <text class="section-desc">批准后该学生将变为已签到（补签方式）；不批准会保留未签到记录。</text>
+            <text class="section-desc">批准后该用户将变为已签到（补签方式）；不批准会保留未签到记录。</text>
 
             <textarea
               v-model="reviewNote"
@@ -88,7 +85,7 @@
         >
           <view class="action-card__body">
             <text class="section-title">等待审批</text>
-            <text class="section-desc">创建者还没有处理。你可以撤回这次申请，再重新提交。</text>
+            <text class="section-desc">组长还没有处理。你可以撤回这次申请，再重新提交。</text>
             <button class="reject-btn" :disabled="withdrawing" @click="withdraw">
               {{ withdrawing ? '撤回中…' : '撤回申请' }}
             </button>
@@ -193,8 +190,8 @@ function review(approve) {
   uni.showModal({
     title: approve ? '批准补签？' : '不予批准？',
     content: approve
-      ? '批准后该学生将变为已签到，并标记为补签。'
-      : '不批准会保留未签到记录，学生可以再次申请（最多 3 次）。',
+      ? '批准后该用户将变为已签到，并标记为补签。'
+      : '不批准会保留未签到记录，用户可以再次申请（最多 3 次）。',
     confirmText: approve ? '批准' : '不批准',
     confirmColor: approve ? '#1a8a69' : '#b4432a',
     success: async res => {

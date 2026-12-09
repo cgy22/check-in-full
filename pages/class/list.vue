@@ -19,12 +19,12 @@
       <MicaCard v-else-if="items.length === 0" class="state-card">
         <view class="state">
           <view class="state__icon">{{ role === 'owner' ? '◈' : '◇' }}</view>
-          <text class="state__title">{{ role === 'owner' ? '还没有创建班级' : '还没有加入班级' }}</text>
+          <text class="state__title">{{ role === 'owner' ? '还没有创建小组' : '还没有加入小组' }}</text>
           <text class="state__text">
-            {{ role === 'owner' ? '创建班级后可以发布签到、管理成员。' : '向同学索取邀请码后加入班级。' }}
+            {{ role === 'owner' ? '创建小组后可以发布签到、管理成员。' : '向其他人索取邀请码后加入小组。' }}
           </text>
           <button class="state__btn" @click="role === 'owner' ? goCreate() : goJoin()">
-            {{ role === 'owner' ? '新建班级' : '加入班级' }}
+            {{ role === 'owner' ? '新建小组' : '加入小组' }}
           </button>
         </view>
       </MicaCard>
@@ -41,7 +41,7 @@
 
     <ActionSheet
       :visible="sheetVisible"
-      title="班级操作"
+      title="小组操作"
       :items="sheetItems"
       @close="sheetVisible = false"
       @select="onSheetSelect"
@@ -61,23 +61,23 @@ import { rpc } from '../../utils/authApi'
 
 const auth = useAuth()
 const role = ref('owner')
-const title = ref('我创建的班级')
-const subtitle = ref('OWNED CLASSES')
+const title = ref('我创建的小组')
+const subtitle = ref('OWNED GROUPS')
 const items = ref([])
 const loading = ref(true)
 const errorText = ref('')
 const sheetVisible = ref(false)
 
 const sheetItems = [
-  { key: 'publish', icon: '＋', label: '发布签到', desc: '选择你创建的班级发布' },
-  { key: 'create', icon: '◈', label: '新建班级', desc: '设置名称与邀请码有效期' },
-  { key: 'join', icon: '⌘', label: '加入班级', desc: '输入 8 位邀请码' }
+  { key: 'publish', icon: '＋', label: '发布签到', desc: '选择你创建的小组发布' },
+  { key: 'create', icon: '◈', label: '新建小组', desc: '设置名称与邀请码有效期' },
+  { key: 'join', icon: '⌘', label: '加入小组', desc: '输入 8 位邀请码' }
 ]
 
 function applyRole(value) {
   role.value = value === 'member' ? 'member' : 'owner'
-  title.value = role.value === 'owner' ? '我创建的班级' : '我加入的班级'
-  subtitle.value = role.value === 'owner' ? 'OWNED CLASSES' : 'JOINED CLASSES'
+  title.value = role.value === 'owner' ? '我创建的小组' : '我加入的小组'
+  subtitle.value = role.value === 'owner' ? 'OWNED GROUPS' : 'JOINED GROUPS'
 }
 
 async function load() {

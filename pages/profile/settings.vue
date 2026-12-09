@@ -16,36 +16,22 @@
       <MicaCard v-if="tab === 'basic'" class="form-card">
         <view class="form-card__body">
           <text class="section-title">基本资料</text>
-          <text class="section-desc">姓名支持中文；学号生成后不可修改。</text>
+          <text class="section-desc">用户名支持 2-50 个字符；用户号生成后不可修改。</text>
 
           <view class="field">
-            <text class="field__label">姓名</text>
+            <text class="field__label">用户名</text>
             <input
               v-model="basic.fullName"
               class="field__input"
               maxlength="50"
-              placeholder="请输入真实姓名"
+              placeholder="请输入用户名"
               placeholder-class="field__placeholder"
             />
           </view>
 
-          <view class="field-row">
-            <view class="field field--half">
-              <text class="field__label">入学年份</text>
-              <picker mode="selector" :range="yearLabels" :value="yearIndex" @change="onYearChange">
-                <view class="picker-box">{{ yearLabels[yearIndex] }}</view>
-              </picker>
-            </view>
-            <view class="field field--half">
-              <text class="field__label">专业</text>
-              <picker mode="selector" :range="MAJORS" range-key="name" :value="majorIndex" @change="onMajorChange">
-                <view class="picker-box">{{ MAJORS[majorIndex].name }}</view>
-              </picker>
-            </view>
-          </view>
 
           <view class="field">
-            <text class="field__label">学号</text>
+            <text class="field__label">用户号</text>
             <view class="readonly-box">{{ profile.student_id }}</view>
           </view>
 
@@ -141,7 +127,7 @@ import { useAuth } from '../../composables/useAuth'
 import { useCaptcha } from '../../composables/useCaptcha'
 import { getLoginSalt, rpc, updatePassword } from '../../utils/authApi'
 import { randomHex, sha256Hex } from '../../utils/crypto'
-import { ENROLLMENT_YEARS, MAJORS } from '../../utils/constants'
+import { DEFAULT_ACCOUNT_MAJOR_CODE } from '../../utils/constants'
 import { isValidName, isValidPassword } from '../../utils/validators'
 
 const auth = useAuth()
@@ -166,13 +152,8 @@ const isApp = (() => {
   }
 })()
 
-const yearLabels = ENROLLMENT_YEARS.map(y => `${y} 级`)
-const yearIndex = ref(0)
-const majorIndex = ref(0)
-
 const basic = reactive({
-  fullName: '',
-  enrollmentYear: ENROLLMENT_YEARS[0]
+  fullName: ''
 })
 
 const password = reactive({
@@ -210,20 +191,6 @@ function syncForm() {
   const p = profile.value
   if (!p || !p.id) return
   basic.fullName = p.full_name || ''
-  const yi = ENROLLMENT_YEARS.indexOf(Number(p.enrollment_year))
-  yearIndex.value = yi >= 0 ? yi : Math.max(0, ENROLLMENT_YEARS.indexOf(new Date().getFullYear()))
-  basic.enrollmentYear = ENROLLMENT_YEARS[yearIndex.value]
-  const mi = MAJORS.findIndex(m => m.code === p.major_code)
-  majorIndex.value = mi >= 0 ? mi : 0
-}
-
-function onYearChange(e) {
-  yearIndex.value = Number(e.detail.value)
-  basic.enrollmentYear = ENROLLMENT_YEARS[yearIndex.value]
-}
-
-function onMajorChange(e) {
-  majorIndex.value = Number(e.detail.value)
 }
 
 function resetBasicGate() {
@@ -238,7 +205,7 @@ function resetPasswordGate() {
 
 async function saveBasic() {
   if (!canSaveBasic.value) {
-    uni.showToast({ title: isApp ? '请填写正确的姓名' : '请填写姓名并完成人机验证', icon: 'none' })
+    uni.showToast({ title: isApp ? '请填写正确的用户名' : '请填写用户名并完成人机验证', icon: 'none' })
     return
   }
   savingBasic.value = true
@@ -251,8 +218,9 @@ async function saveBasic() {
       'update_profile',
       {
         p_full_name: basic.fullName.trim(),
-        p_enrollment_year: basic.enrollmentYear,
-        p_major_code: MAJORS[majorIndex.value].code,
+        // 这两个字段仅为兼容既有后端参数，页面不再展示。
+        p_enrollment_year: Number(profile.value.enrollment_year) || new Date().getFullYear(),
+        p_major_code: profile.value.major_code || DEFAULT_ACCOUNT_MAJOR_CODE,
         p_captcha_ticket: ticket
       },
       await auth.ensureAccessToken()

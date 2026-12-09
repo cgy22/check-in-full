@@ -1,5 +1,5 @@
 -- ============================================================
--- 瓦莱希雅大学签到系统 · M1 / 04_verify.sql
+-- 我懂签到 · M1 / 04_verify.sql
 -- 在 01/02/03 全部执行成功后运行；只读检查，不修改数据。
 -- ============================================================
 
@@ -26,14 +26,15 @@ from pg_policies
 where schemaname = 'public'
 order by tablename, policyname;
 
--- 4) 专业字典：应为 12 行
+-- 4) 账号兼容字典：应为 12 行
 select count(*) as major_count,
        min(code) as min_code,
        max(code) as max_code
 from public.majors;
 
 -- 5) RPC 清单：应能看到 create_class / join_class / submit_checkin /
---    apply_makeup / review_appeal / kick_class_member / delete_class 等
+--    apply_makeup / review_appeal / kick_class_member / delete_class /
+--    add_class_member_by_student_id 等
 select p.proname,
        pg_get_function_identity_arguments(p.oid) as args
 from pg_proc p
@@ -51,7 +52,7 @@ where trigger_schema = 'public'
    or event_object_schema = 'auth'
 order by event_object_table, trigger_name;
 
--- 7) 冒烟测试：未知学号应返回 ok=true + 确定性假盐，不应报错
+-- 7) 冒烟测试：未知用户号应返回 ok=true + 确定性假盐，不应报错
 select public.get_login_salt('000000000000') as fake_salt_result;
 
 -- 8) 服务器时间：应返回 UTC 时间与 epoch_ms
@@ -70,7 +71,7 @@ from information_schema.routine_privileges
 where routine_schema = 'public'
   and grantee = 'authenticated'
   and routine_name in (
-    'get_my_profile','update_profile','verify_my_password','delete_my_account','create_class','join_class',
+    'get_my_profile','update_profile','verify_my_password','delete_my_account','create_class','join_class','add_class_member_by_student_id',
     'submit_checkin','get_home_checkins','apply_makeup','review_appeal','kick_class_member','delete_class'
   )
 order by routine_name;

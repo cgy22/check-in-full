@@ -1,6 +1,6 @@
 # H5 cache policy.
 # Upload this file to:
-#   /valencia/check-in/.htaccess
+#   /checkin/.htaccess
 # It must be next to index.html.
 
 <IfModule mod_headers.c>

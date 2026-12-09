@@ -1,6 +1,6 @@
 -- ============================================================
--- 瓦莱希雅大学签到系统 · M1 / 03_rls_grants_seed.sql
--- RLS + 最小授权 + 专业字典
+-- 我懂签到 · M1 / 03_rls_grants_seed.sql
+-- RLS + 最小授权 + 账号兼容字典
 -- 执行顺序：01_schema.sql -> 02_functions.sql -> 本文件 -> 04_verify.sql
 -- ============================================================
 
@@ -25,7 +25,7 @@ alter table public.captcha_tickets   enable row level security;
 -- B. 读策略（写操作一律不建 policy，只走 RPC）
 -- ============================================================
 
--- 专业字典：注册页/资料页可读
+-- 账号兼容字典：注册页/资料页可读
 drop policy if exists majors_read on public.majors;
 create policy majors_read on public.majors
 for select to anon, authenticated
@@ -37,7 +37,7 @@ create policy profiles_select_self on public.profiles
 for select to authenticated
 using (id = auth.uid());
 
--- 班级：创建者或成员可读
+-- 小组：组长或成员可读
 drop policy if exists classes_select_member on public.classes;
 create policy classes_select_member on public.classes
 for select to authenticated
@@ -46,7 +46,7 @@ using (
   or public.is_class_member(id, auth.uid())
 );
 
--- 班级成员：本人或班级创建者可读
+-- 小组成员：本人或组长可读
 drop policy if exists class_members_select_self_or_owner on public.class_members;
 create policy class_members_select_self_or_owner on public.class_members
 for select to authenticated
@@ -55,13 +55,13 @@ using (
   or public.is_class_owner(class_id, auth.uid())
 );
 
--- 邀请码：只有班级创建者可读
+-- 邀请码：只有组长可读
 drop policy if exists class_invites_select_owner on public.class_invites;
 create policy class_invites_select_owner on public.class_invites
 for select to authenticated
 using (public.is_class_owner(class_id, auth.uid()));
 
--- 签到活动：创建者始终可见；成员在非突击或已开始时可见
+-- 签到活动：组长始终可见；成员在非突击或已开始时可见
 drop policy if exists checkin_events_select_visible on public.checkin_events;
 create policy checkin_events_select_visible on public.checkin_events
 for select to authenticated
@@ -73,7 +73,7 @@ using (
   )
 );
 
--- 参与记录：本人或活动创建者，并且活动当前对本人可见
+-- 参与记录：本人或活动组长，并且活动当前对本人可见
 drop policy if exists checkin_records_select_own_or_creator on public.checkin_records;
 create policy checkin_records_select_own_or_creator on public.checkin_records
 for select to authenticated
@@ -85,7 +85,7 @@ using (
   )
 );
 
--- 补签：本人或活动创建者，并且活动当前对本人可见
+-- 补签：本人或活动组长，并且活动当前对本人可见
 drop policy if exists appeals_select_own_or_creator on public.appeals;
 create policy appeals_select_own_or_creator on public.appeals
 for select to authenticated
@@ -133,7 +133,7 @@ declare
     'is_class_owner','is_class_member','is_event_creator','can_view_event',
     'consume_captcha_ticket','derive_checkin_code','checkin_code_hash','haversine_m',
     'get_login_salt','get_server_time','get_my_profile','update_profile','set_password_salt','verify_my_password','delete_my_account',
-    'create_class','join_class','list_my_classes','get_class_detail',
+    'create_class','join_class','add_class_member_by_student_id','list_my_classes','get_class_detail',
     'get_class_attendance','get_class_member_attendance','kick_class_member',
     'delete_class','leave_class',
     'create_checkin_event','create_checkin_event_local','create_checkin_event_verified','create_checkin_event_local_verified','list_checkin_events','get_home_checkins','get_checkin_event',
@@ -175,9 +175,10 @@ grant execute on function public.set_password_salt(text, uuid) to authenticated;
 grant execute on function public.verify_my_password(text) to authenticated;
 grant execute on function public.delete_my_account(text, text) to authenticated;
 
--- 班级
+-- 小组
 grant execute on function public.create_class(text, integer, uuid) to authenticated;
 grant execute on function public.join_class(text, uuid) to authenticated;
+grant execute on function public.add_class_member_by_student_id(uuid, text) to authenticated;
 grant execute on function public.list_my_classes(text) to authenticated;
 grant execute on function public.get_class_detail(uuid) to authenticated;
 grant execute on function public.get_class_attendance(uuid) to authenticated;
@@ -224,7 +225,7 @@ grant execute on function public.get_event_results(uuid) to authenticated;
 grant execute on function public.get_dashboard() to authenticated;
 
 -- ============================================================
--- E. 专业字典
+-- E. 账号兼容字典
 -- ============================================================
 insert into public.majors(code, name, sort_order) values
   ('01', '语言学', 1),

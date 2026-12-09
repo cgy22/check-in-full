@@ -6,9 +6,9 @@
 
     <view class="register-shell">
       <view class="brand">
-        <view class="brand__mark">Va</view>
-        <text class="brand__title">瓦莱希雅大学</text>
-        <text class="brand__sub">新生注册 · CREATE ACCOUNT</text>
+        <view class="brand__mark">签</view>
+        <text class="brand__title">我懂签到</text>
+        <text class="brand__sub">注册账号 · CREATE ACCOUNT</text>
       </view>
 
       <MicaCard v-if="successInfo" class="register-card">
@@ -17,36 +17,36 @@
             <view class="success__check">✓</view>
           </view>
           <text class="success__title">注册成功</text>
-          <text class="success__sub">请立即保存你的学号</text>
+          <text class="success__sub">请立即保存你的用户号</text>
 
           <view class="id-card">
-            <text class="id-card__label">你的登录学号</text>
+            <text class="id-card__label">你的登录用户号</text>
             <text class="id-card__value">{{ successInfo.studentId }}</text>
-            <button class="copy-btn" @click="copyStudentId">复制学号</button>
+            <button class="copy-btn" @click="copyStudentId">复制用户号</button>
           </view>
 
           <view class="warning">
-            <text class="warning__title">⚠ 学号丢失将无法登录</text>
+            <text class="warning__title">⚠ 用户号丢失将无法登录</text>
             <text class="warning__text">
-              系统没有绑定手机或邮箱，也没有“忘记密码”找回入口。忘记学号或密码后，账号将无法恢复。请现在复制、截图或抄写到安全位置。
+              系统没有绑定手机或邮箱，也没有“忘记密码”找回入口。忘记用户号或密码后，账号将无法恢复。请现在复制、截图或抄写到安全位置。
             </text>
           </view>
 
           <view class="verify-id">
-            <text class="verify-id__label">第 2 步：再次输入学号确认</text>
+            <text class="verify-id__label">第 2 步：再次输入用户号确认</text>
             <input
               v-model="studentIdCheck"
               class="verify-id__input"
               type="number"
               maxlength="12"
-              placeholder="再次输入上方 12 位学号"
+              placeholder="再次输入上方 12 位用户号"
               placeholder-class="form__placeholder"
             />
           </view>
 
           <view class="agree" @click="savedConfirmed = !savedConfirmed">
             <view class="agree__box" :class="{ 'agree__box--on': savedConfirmed }">✓</view>
-            <text class="agree__text">我已抄写或保存学号，并理解丢失后无法找回</text>
+            <text class="agree__text">我已抄写或保存用户号，并理解丢失后无法找回</text>
           </view>
 
           <button
@@ -58,7 +58,7 @@
             进入签到系统
           </button>
 
-          <text class="auth-note">建议把学号保存在密码管理器或只有你能看到的地方</text>
+          <text class="auth-note">建议把用户号保存在密码管理器或只有你能看到的地方</text>
         </view>
       </MicaCard>
 
@@ -94,47 +94,22 @@
           </view>
 
           <view class="field">
-            <text class="field__label">姓名</text>
+            <text class="field__label">用户名</text>
             <input
               v-model="form.fullName"
               class="field__input"
               maxlength="50"
-              placeholder="请输入真实姓名（支持中文）"
+              placeholder="选填；留空将自动生成"
               placeholder-class="field__placeholder"
             />
-          </view>
-
-          <view class="field-row">
-            <view class="field field--half">
-              <text class="field__label">入学年份</text>
-              <picker
-                mode="selector"
-                :range="yearLabels"
-                :value="yearIndex"
-                @change="onYearChange"
-              >
-                <view class="picker-box">{{ yearLabels[yearIndex] }}</view>
-              </picker>
-            </view>
-            <view class="field field--half">
-              <text class="field__label">专业</text>
-              <picker
-                mode="selector"
-                :range="MAJORS"
-                range-key="name"
-                :value="majorIndex"
-                @change="onMajorChange"
-              >
-                <view class="picker-box">{{ MAJORS[majorIndex].name }}</view>
-              </picker>
-            </view>
+            <text class="field__hint">用户名会显示在成员列表和签到记录中，注册后可随时修改。</text>
           </view>
 
           <view class="field">
-            <text class="field__label">学号</text>
+            <text class="field__label">用户号</text>
             <view class="student-id-box">
-              <text class="student-id-box__hint">提交后自动生成 12 位学号</text>
-              <text class="student-id-box__format">YYYY + 专业 2 位 + 6 位随机</text>
+              <text class="student-id-box__hint">提交后自动生成 12 位用户号</text>
+              <text class="student-id-box__format">12 位数字，用于登录和按用户号添加成员</text>
             </view>
           </view>
 
@@ -173,15 +148,15 @@
           </view>
 
           <button class="primary-btn" :disabled="auth.busy.value || submitting" @click="submit">
-            {{ auth.busy.value ? '注册中…' : (submitting ? '验证中…' : '生成学号并注册') }}
+            {{ auth.busy.value ? '注册中…' : (submitting ? '验证中…' : '生成用户号并注册') }}
           </button>
 
           <text class="auth-link auth-link--center" @click="backToLogin">已有账号？返回登录</text>
-          <text class="auth-note">注册成功后请牢记学号，这是你唯一的登录账号</text>
+          <text class="auth-note">注册成功后请牢记用户号，这是你唯一的登录账号</text>
         </view>
       </MicaCard>
 
-      <text class="footer">Valencia University · Check-in Platform</text>
+      <text class="footer">我懂签到 · 通用签到</text>
     </view>
   </view>
 </template>
@@ -192,7 +167,6 @@ import { onShow } from '@dcloudio/uni-app'
 import MicaCard from '../../components/MicaCard.vue'
 import TurnstileGate from '../../components/TurnstileGate.vue'
 import { useAuth } from '../../composables/useAuth'
-import { ENROLLMENT_YEARS, MAJORS } from '../../utils/constants'
 import { validateRegisterForm } from '../../utils/validators'
 
 const auth = useAuth()
@@ -206,14 +180,8 @@ const successInfo = ref(null)
 const savedConfirmed = ref(false)
 const studentIdCheck = ref('')
 
-const yearLabels = ENROLLMENT_YEARS.map(y => `${y} 级`)
-const yearIndex = ref(Math.max(0, ENROLLMENT_YEARS.indexOf(new Date().getFullYear())))
-const majorIndex = ref(0)
-
 const form = reactive({
   fullName: '',
-  enrollmentYear: ENROLLMENT_YEARS[yearIndex.value],
-  majorCode: MAJORS[0].code,
   password: '',
   confirmPassword: ''
 })
@@ -234,15 +202,6 @@ function onCaptchaExpired() {
   uni.showToast({ title: '人机验证已过期，请重新验证', icon: 'none' })
 }
 
-function onYearChange(e) {
-  yearIndex.value = Number(e.detail.value)
-  form.enrollmentYear = ENROLLMENT_YEARS[yearIndex.value]
-}
-
-function onMajorChange(e) {
-  majorIndex.value = Number(e.detail.value)
-  form.majorCode = MAJORS[majorIndex.value].code
-}
 
 function resetGate() {
   captchaToken.value = ''
@@ -271,8 +230,6 @@ async function submit() {
     const result = await auth.register(
       {
         fullName: form.fullName,
-        enrollmentYear: form.enrollmentYear,
-        majorCode: form.majorCode,
         password: form.password,
         confirmPassword: form.confirmPassword
       },
@@ -296,7 +253,7 @@ function copyStudentId() {
   uni.setClipboardData({
     data: successInfo.value.studentId,
     success: () => {
-      uni.showToast({ title: '学号已复制，请妥善保存', icon: 'success' })
+      uni.showToast({ title: '用户号已复制，请妥善保存', icon: 'success' })
     }
   })
 }
@@ -480,6 +437,13 @@ onShow(() => {
 .field__placeholder {
   color: #b9a49f;
   font-size: 12px;
+}
+.field__hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #b09a94;
 }
 .field__password {
   position: relative;

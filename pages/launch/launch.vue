@@ -3,9 +3,9 @@
     <BridgeHost page-path="pages/launch/launch" />
     <view class="launch-orb"></view>
     <view class="launch-content">
-      <view class="launch-mark">Va</view>
-      <text class="launch-title">瓦莱希雅大学</text>
-      <text class="launch-sub">签到系统</text>
+      <view class="launch-mark">签</view>
+      <text class="launch-title">我懂签到</text>
+      <text class="launch-sub">通用签到</text>
 
       <view v-if="!failed" class="launch-loading">
         <view class="dot"></view>
@@ -19,7 +19,7 @@
         <button class="launch-btn launch-btn--ghost" @click="goLogin">去登录</button>
       </view>
     </view>
-    <text class="launch-footer">VALENCIA UNIVERSITY · CHECK-IN</text>
+    <text class="launch-footer">我懂签到 · 通用签到</text>
   </view>
 </template>
 

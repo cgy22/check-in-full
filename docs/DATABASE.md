@@ -1,6 +1,8 @@
+> 说明：本文档为改版前的历史设计记录；账号注册、用户名规则、小组与按用户号添加成员以根目录 README 为准。
+
 # M1 数据库说明
 
-本目录是“瓦莱希雅大学签到系统”的数据库第一版。**不使用迁移工具**，全部为新建表；在 Supabase SQL Editor 中按顺序执行即可。
+本目录是“我懂签到”的数据库第一版。**不使用迁移工具**，全部为新建表；在 Supabase SQL Editor 中按顺序执行即可。
 
 ## 1. 执行顺序
 
@@ -16,35 +18,35 @@
 | 表 | 说明 |
 |---|---|
 | `majors` | 专业字典 |
-| `profiles` | 用户资料；`id = auth.users.id`；12 位学号 |
+| `profiles` | 用户资料；`id = auth.users.id`；12 位用户号 |
 | `auth_secrets` | 密码盐；RLS 全拒绝 |
-| `classes` | 班级；创建者唯一 |
-| `class_members` | 班级成员；owner 由触发器自动写入 |
+| `classes` | 小组；创建者唯一 |
+| `class_members` | 小组成员；owner 由触发器自动写入 |
 | `class_invites` | 8 位邀请码与有效期；仅创建者可读 |
 | `checkin_events` | 签到活动；UTC 时间；突击/设备/位置/方式 |
 | `checkin_secrets` | 动态码 HMAC 密钥；RLS 全拒绝 |
 | `checkin_records` | 参与记录；创建活动时预生成 `absent` |
 | `checkin_attempts` | 同一时间片失败限流 |
 | `appeals` | 补签申请；每条记录最多 3 次 |
-| `audit_logs` | 审批/签到/班级操作审计；RLS 全拒绝 |
+| `audit_logs` | 审批/签到/小组操作审计；RLS 全拒绝 |
 | `captcha_tickets` | 业务人机验证票据；RLS 全拒绝 |
 
 ## 3. 关键设计
 
-### 3.1 学号
+### 3.1 用户号
 
 - 12 位数字：`YYYY + 专业2位 + 6位随机`，如 `202608000001`。
 - 客户端生成；`profiles.student_id` 唯一约束兜底；冲突重试。
-- 触发器校验：学号前缀必须等于 `enrollment_year` 与 `major_code`。
-- 学号不可修改（触发器 `profiles_prevent_student_id_change`）。
+- 触发器校验：用户号前缀必须等于 `enrollment_year` 与 `major_code`。
+- 用户号不可修改（触发器 `profiles_prevent_student_id_change`）。
 
 ### 3.2 注册/密码
 
-- 注册界面不出现邮箱；Supabase Auth 内部使用 `<学号>@student.valencia.edu` 作为合成标识。
+- 注册界面不出现邮箱；Supabase Auth 内部使用 `<用户号>@student.valencia.edu` 作为合成标识。
 - 客户端生成随机盐 `password_salt`，计算 `authHash = SHA-256(salt + '|' + password)`。
 - Supabase Auth 在服务端用 bcrypt 再哈希；明文密码不离开设备。
 - `handle_new_user` 触发器在 `auth.users` 插入后创建 `profiles` 和 `auth_secrets`。
-- 登录前用 `get_login_salt(学号)` 取盐；未知学号返回确定性假盐，避免账号枚举。
+- 登录前用 `get_login_salt(用户号)` 取盐；未知用户号返回确定性假盐，避免账号枚举。
 - 修改密码：旧密码验证 → `updateUser({password: 新 authHash})` → `set_password_salt(新盐, 票据)`。
 
 ### 3.3 动态签到码
@@ -80,8 +82,8 @@
 ### 3.6 删除/踢人
 
 - `kick_class_member`：owner 踢普通成员；保留历史记录，删除未来活动的参与记录。
-- `delete_class`：owner 删除班级；级联删除成员/邀请/活动/记录/补签/密钥。
-- `leave_class`：普通成员退出；owner 必须删除班级。
+- `delete_class`：owner 删除小组；级联删除成员/邀请/活动/记录/补签/密钥。
+- `leave_class`：普通成员退出；owner 必须删除小组。
 - `delete_checkin_event`：创建者只能删除“未开始”的活动；已开始不能删。
 - `withdraw_appeal`：申请人可撤回 pending 补签（不消耗 3 次机会）。
 
@@ -92,8 +94,8 @@
 | `majors` | 所有人可读 | 无 |
 | `profiles` | 只读自己 | 无（触发器/RPC） |
 | `classes` | owner 或成员 | 无（RPC） |
-| `class_members` | 自己或班级 owner | 无（RPC） |
-| `class_invites` | 仅班级 owner | 无（RPC） |
+| `class_members` | 自己或小组 owner | 无（RPC） |
+| `class_invites` | 仅小组 owner | 无（RPC） |
 | `checkin_events` | 创建者；成员且非突击/已开始 | 无（RPC） |
 | `checkin_records` | 本人或活动创建者，且活动可见 | 无（RPC） |
 | `appeals` | 本人或活动创建者，且活动可见 | 无（RPC） |
@@ -122,7 +124,7 @@
 
 ## 6. 已知未做（后续阶段）
 
-- 注册/登录 UI、Turnstile 组件、学生 ID 生成器：M2。
+- 注册/登录 UI、Turnstile 组件、用户 ID 生成器：M2。
 - 桥接 HTML、captcha.html、map-picker.html：M3。
 - 地图搜索：按你的要求暂缓，M5 再定；当前保留 `location_name/lat/lng` 字段与“使用当前定位/手动名称”的降级入口。
 - 设备绑定：字段已留，默认关闭；M5 前端启用前必须二次确认警告。
@@ -134,13 +136,13 @@
 已在 PGlite + pgcrypto 中执行 01/02/03，并跑通以下流程：
 
 - 注册触发器建 `profiles` + `auth_secrets`。
-- 建班、生成邀请码、加入班级。
+- 建班、生成邀请码、加入小组。
 - 创建签到、派生 6 位码、提交签到。
 - 上一时间片允许且 `lateslice=true`；3 片前拒绝；重复提示已签到。
 - 设备绑定不匹配拒绝；1 km 外拒绝、1 km 内成功。
 - 补签申请、审批通过/拒绝；3 次拒绝后第 4 次拒绝；撤回不消耗次数。
-- 踢人、退出、删除未开始签到、删除班级。
-- RLS：A 不能读 B 的资料/班级/邀请码；成员不能读邀请码；突击签到开始前参与者不可见；直接 insert/update 表被拒绝。
+- 踢人、退出、删除未开始签到、删除小组。
+- RLS：A 不能读 B 的资料/小组/邀请码；成员不能读邀请码；突击签到开始前参与者不可见；直接 insert/update 表被拒绝。
 
 注意：PGlite 不是 Supabase 生产环境，`auth.users` 触发器、`auth.uid()`、角色是本地 stub；真实 Supabase 上仍需执行 `04_verify.sql` 做最终确认。
 ## 8. 授权修正（2026-11-19）
@@ -175,4 +177,4 @@ Supabase 的默认权限会把新建函数直接授给 `anon` 和 `authenticated
 - 删除 `auth.users` 行，级联删除 profile / classes / class_members / checkin_events / checkin_records / appeals / checkin_secrets / captcha_tickets；`audit_logs.actor_id` 会置空，但日志保留；
 - 已加入 `02_functions.sql`、`03_rls_grants_seed.sql` 白名单、`04_verify.sql` 的 authenticated 检查列表。
 
-前端入口：`pages/profile/delete-account.vue`，要求输入完整学号 + “注销账号” + 勾选确认 + 二次 Modal。
+前端入口：`pages/profile/delete-account.vue`，要求输入完整用户号 + “注销账号” + 勾选确认 + 二次 Modal。

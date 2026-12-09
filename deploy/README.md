@@ -1,3 +1,5 @@
+> 注意：本目录的 `.private/check-in/` 是 **App 端桥接文件目录**，不是 H5 站点目录。Supabase H5 站点部署在 `/checkin/`。
+
 # M3 桥接部署说明
 
 ## 需要上传的文件

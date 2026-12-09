@@ -1,21 +1,21 @@
 <template>
   <view class="class-page">
     <BridgeHost page-path="pages/class/create" />
-    <AppHeader title="新建班级" subtitle="CREATE CLASS" back />
+    <AppHeader title="新建小组" subtitle="CREATE GROUP" back />
 
     <view class="class-shell">
       <MicaCard v-if="!successInfo" class="class-card">
         <view class="class-card__body">
-          <text class="section-title">班级信息</text>
-          <text class="section-desc">创建后你会自动成为班级创建者，并生成 8 位邀请码。</text>
+          <text class="section-title">小组信息</text>
+          <text class="section-desc">创建后你会自动成为组长，并生成 8 位邀请码。</text>
 
           <view class="field">
-            <text class="field__label">班级名称</text>
+            <text class="field__label">小组名称</text>
             <input
               v-model="name"
               class="field__input"
               maxlength="50"
-              placeholder="例如：2026 级计算机 1 班"
+              placeholder="例如：项目体验小组"
               placeholder-class="field__placeholder"
             />
           </view>
@@ -30,7 +30,7 @@
             >
               <view class="picker-box">{{ validityLabels[validityIndex] }}</view>
             </picker>
-            <text class="field__hint">过期后邀请码失效，已在班级内的成员不受影响。</text>
+            <text class="field__hint">过期后邀请码失效，已在小组内的成员不受影响。</text>
           </view>
 
           <view v-if="!isApp" class="captcha">
@@ -46,7 +46,7 @@
           </view>
 
           <button class="primary-btn" :disabled="submitting || !canSubmit" @click="submit">
-            {{ submitting ? '创建中…' : '创建班级' }}
+            {{ submitting ? '创建中…' : '创建小组' }}
           </button>
         </view>
       </MicaCard>
@@ -54,8 +54,8 @@
       <MicaCard v-else class="class-card">
         <view class="class-card__body success">
           <view class="success__ring">✓</view>
-          <text class="success__title">班级创建成功</text>
-          <text class="success__desc">把下面的邀请码发给同学，对方输入后即可加入。</text>
+          <text class="success__title">小组创建成功</text>
+          <text class="success__desc">把下面的邀请码发给其他人，对方输入后即可加入。</text>
 
           <view class="invite-box">
             <text class="invite-box__label">8 位邀请码</text>
@@ -64,7 +64,7 @@
           </view>
 
           <button class="primary-btn" @click="copyCode">复制邀请码</button>
-          <button class="ghost-btn" @click="goDetail">进入班级详情</button>
+          <button class="ghost-btn" @click="goDetail">进入小组详情</button>
           <text class="link" @click="goHome">返回首页</text>
         </view>
       </MicaCard>
@@ -132,7 +132,7 @@ function resetCaptcha() {
 
 async function submit() {
   if (!canSubmit.value) {
-    uni.showToast({ title: isApp ? '请填写班级名称' : '请填写班级名称并完成人机验证', icon: 'none' })
+    uni.showToast({ title: isApp ? '请填写小组名称' : '请填写小组名称并完成人机验证', icon: 'none' })
     return
   }
   submitting.value = true

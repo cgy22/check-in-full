@@ -1,13 +1,13 @@
 <template>
   <view class="class-page">
     <BridgeHost page-path="pages/class/join" />
-    <AppHeader title="加入班级" subtitle="JOIN CLASS" back />
+    <AppHeader title="加入小组" subtitle="JOIN GROUP" back />
 
     <view class="class-shell">
       <MicaCard v-if="!successInfo" class="class-card">
         <view class="class-card__body">
           <text class="section-title">输入邀请码</text>
-          <text class="section-desc">向班级创建者索取 8 位邀请码；邀请码过期后需要重新获取。</text>
+          <text class="section-desc">向组长索取 8 位邀请码；邀请码过期后需要重新获取。如果你是组长，也可以在小组详情中按用户号直接添加成员。</text>
 
           <view class="field">
             <text class="field__label">邀请码</text>
@@ -34,7 +34,7 @@
           </view>
 
           <button class="primary-btn" :disabled="submitting || !canSubmit" @click="submit">
-            {{ submitting ? '加入中…' : '加入班级' }}
+            {{ submitting ? '加入中…' : '加入小组' }}
           </button>
         </view>
       </MicaCard>
@@ -44,7 +44,7 @@
           <view class="success__ring">✓</view>
           <text class="success__title">加入成功</text>
           <text class="success__desc">你已加入「{{ successInfo.name }}」。</text>
-          <button class="primary-btn" @click="goDetail">进入班级详情</button>
+          <button class="primary-btn" @click="goDetail">进入小组详情</button>
           <text class="link" @click="goHome">返回首页</text>
         </view>
       </MicaCard>

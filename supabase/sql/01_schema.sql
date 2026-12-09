@@ -1,5 +1,5 @@
 -- ============================================================
--- 瓦莱希雅大学签到系统 · M1 / 01_schema.sql
+-- 我懂签到 · M1 / 01_schema.sql
 -- 在 Supabase SQL Editor 中执行；不使用 migration 工具。
 -- 执行顺序：01_schema.sql -> 02_functions.sql -> 03_rls_grants_seed.sql -> 04_verify.sql
 -- 说明：
@@ -11,7 +11,7 @@
 create extension if not exists pgcrypto with schema extensions;
 
 -- ============================================================
--- 0. 专业字典
+-- 0. 账号兼容字典
 -- ============================================================
 create table if not exists public.majors (
   code        text primary key check (code ~ '^[0-9]{2}$'),
@@ -19,7 +19,7 @@ create table if not exists public.majors (
   sort_order  integer not null default 0
 );
 
-comment on table public.majors is '专业字典；code 为两位数字，学号第 5-6 位使用该 code';
+comment on table public.majors is '账号兼容字典；code 为两位数字，用户号第 5-6 位使用该 code';
 
 -- ============================================================
 -- 1. 用户资料与密码盐
@@ -34,7 +34,7 @@ create table if not exists public.profiles (
   updated_at       timestamptz not null default now()
 );
 
-comment on table public.profiles is '用户资料；id 与 auth.users.id 一致；学号 12 位：YYYY+专业2位+6位随机';
+comment on table public.profiles is '用户资料；id 与 auth.users.id 一致；用户号 12 位数字';
 comment on column public.profiles.student_id is '登录账号；注册后不可修改';
 
 create table if not exists public.auth_secrets (
@@ -46,7 +46,7 @@ create table if not exists public.auth_secrets (
 comment on table public.auth_secrets is '客户端密码预哈希使用的随机盐；RLS 全拒绝，只允许 get_login_salt 读取';
 
 -- ============================================================
--- 2. 班级 / 成员 / 邀请码
+-- 2. 小组 / 成员 / 邀请码
 -- ============================================================
 create table if not exists public.classes (
   id          uuid primary key default gen_random_uuid(),
@@ -74,7 +74,7 @@ create table if not exists public.class_invites (
   created_at  timestamptz not null default now()
 );
 
-comment on table public.class_invites is '8 位邀请码；只有班级创建者能 SELECT，加入班级走 join_class RPC';
+comment on table public.class_invites is '8 位邀请码；只有组长能 SELECT，加入小组走 join_class RPC';
 
 -- ============================================================
 -- 3. 签到活动 / 动态码密钥
@@ -247,7 +247,7 @@ create trigger profiles_set_updated_at
 before update on public.profiles
 for each row execute function public.tg_set_updated_at();
 
--- 7.2 学号不可修改
+-- 7.2 用户号不可修改
 create or replace function public.tg_profiles_prevent_student_id_change()
 returns trigger
 language plpgsql
@@ -265,7 +265,7 @@ create trigger profiles_prevent_student_id_change
 before update on public.profiles
 for each row execute function public.tg_profiles_prevent_student_id_change();
 
--- 7.3 班级创建者不可变
+-- 7.3 组长不可变
 create or replace function public.tg_classes_prevent_owner_change()
 returns trigger
 language plpgsql
@@ -283,7 +283,7 @@ create trigger classes_prevent_owner_change
 before update on public.classes
 for each row execute function public.tg_classes_prevent_owner_change();
 
--- 7.4 创建班级后自动把 owner 加入 class_members
+-- 7.4 创建小组后自动把 owner 加入 class_members
 create or replace function public.tg_class_after_insert()
 returns trigger
 language plpgsql
@@ -303,7 +303,7 @@ create trigger classes_owner_membership
 after insert on public.classes
 for each row execute function public.tg_class_after_insert();
 
--- 7.5 只有班级创建者能发布该班签到
+-- 7.5 只有组长能发布该班签到
 create or replace function public.tg_checkin_events_owner()
 returns trigger
 language plpgsql

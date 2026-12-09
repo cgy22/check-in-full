@@ -1,6 +1,4 @@
 // utils/validators.js
-import { MAJORS, ENROLLMENT_YEARS } from './constants'
-
 export function normalizeStudentId(value) {
   return String(value || '').replace(/\s+/g, '')
 }
@@ -27,23 +25,11 @@ export function passwordRuleText() {
   return '至少 8 位，必须同时包含字母和数字，不能有空格'
 }
 
-export function isValidEnrollmentYear(value) {
-  return ENROLLMENT_YEARS.includes(Number(value))
-}
-
-export function isValidMajorCode(value) {
-  return MAJORS.some(m => m.code === value)
-}
-
 export function validateRegisterForm(form) {
-  if (!isValidName(form.fullName)) {
-    return { ok: false, message: '姓名需为 2-50 个字符，不能包含控制字符' }
-  }
-  if (!isValidEnrollmentYear(form.enrollmentYear)) {
-    return { ok: false, message: '请选择入学年份' }
-  }
-  if (!isValidMajorCode(form.majorCode)) {
-    return { ok: false, message: '请选择专业' }
+  const name = String(form.fullName || '').trim()
+  // 用户名选填；填写时仍需满足 2-50 个字符。
+  if (name && !isValidName(name)) {
+    return { ok: false, message: '用户名需为 2-50 个字符，不能包含控制字符' }
   }
   if (!isValidPassword(form.password)) {
     return { ok: false, message: passwordRuleText() }

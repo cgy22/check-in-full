@@ -1,18 +1,20 @@
-# M4 班级管理
+> 说明：本文档为改版前的历史设计记录；账号注册、用户名规则、小组与按用户号添加成员以根目录 README 为准。
+
+# M4 小组管理
 
 ## 已实现
 
 | 文件 | 内容 |
 |---|---|
 | `components/AppHeader.vue` | 统一页头：返回、标题、右上角 `+` |
-| `components/ActionSheet.vue` | 底部动作面板：发布签到 / 新建班级 / 加入班级 |
-| `components/ClassCard.vue` | 班级卡片：成员数、活动数、邀请码、有效期 |
-| `pages/class/create.vue` | 新建班级：名称 + 邀请码有效期 + Turnstile |
-| `pages/class/join.vue` | 加入班级：8 位邀请码 + Turnstile |
-| `pages/class/list.vue` | 我创建的班级 / 我加入的班级 |
-| `pages/class/detail.vue` | 班级详情、邀请码、成员、踢人、退出、删除 |
+| `components/ActionSheet.vue` | 底部动作面板：发布签到 / 新建小组 / 加入小组 |
+| `components/ClassCard.vue` | 小组卡片：成员数、活动数、邀请码、有效期 |
+| `pages/class/create.vue` | 新建小组：名称 + 邀请码有效期 + Turnstile |
+| `pages/class/join.vue` | 加入小组：8 位邀请码 + Turnstile |
+| `pages/class/list.vue` | 我创建的小组 / 我加入的小组 |
+| `pages/class/detail.vue` | 小组详情、邀请码、成员、踢人、退出、删除 |
 | `pages/index/index.vue` | 右上角 `+` 与快捷操作 |
-| `pages/profile/index.vue` | “我创建的班级 / 我加入的班级”入口 + 右上角 `+` |
+| `pages/profile/index.vue` | “我创建的小组 / 我加入的小组”入口 + 右上角 `+` |
 
 后端 RPC 已在 M1 完成并测试：
 
@@ -67,8 +69,8 @@ https://hisewqjyxadmezeiwnzc.supabase.co/functions/v1/captcha-verify
 
 前端 `TurnstileGate` 的 `action` 必须和 RPC 用途一致：
 
-- 新建班级：`create_class`
-- 加入班级：`join_class`
+- 新建小组：`create_class`
+- 加入小组：`join_class`
 
 `captcha.html` 会把 action 传给 Turnstile；Edge Function 会校验 `verify.action === purpose`。
 
@@ -90,22 +92,22 @@ where code = '02';
 ## H5 验证步骤
 
 1. 重新执行最新 `03_rls_grants_seed.sql`（更新专业名 + 授权）。
-2. 首页右上角点 `+` → 新建班级。
-3. 填班级名称，选邀请码有效期。
-4. 完成 Turnstile；点“创建班级”。
+2. 首页右上角点 `+` → 新建小组。
+3. 填小组名称，选邀请码有效期。
+4. 完成 Turnstile；点“创建小组”。
 5. 成功后应显示 8 位邀请码；复制。
 6. 退出登录，注册/登录另一个测试账号。
-7. 首页 `+` → 加入班级，输入邀请码 + Turnstile。
-8. 加入成功 → 班级详情。
+7. 首页 `+` → 加入小组，输入邀请码 + Turnstile。
+8. 加入成功 → 小组详情。
 9. 回到创建者账号：
-   - 个人主页 → 我创建的班级 → 班级详情；
+   - 个人主页 → 我创建的小组 → 小组详情；
    - 能看到成员；
    - 点“踢出”测试；
-   - 删除班级需两次确认。
+   - 删除小组需两次确认。
 10. 普通成员详情：
     - 只能看成员数量，不能看名单；
-    - 可以“退出班级”；
-    - 不能删除班级。
+    - 可以“退出小组”；
+    - 不能删除小组。
 
 ## 已知未做
 

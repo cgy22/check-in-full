@@ -1,5 +1,5 @@
 -- ============================================================
--- 瓦莱希雅大学签到系统 · M1 / 02_functions.sql
+-- 我懂签到 · M1 / 02_functions.sql
 -- 所有业务 RPC；统一返回 { ok, code?, message?, data? }
 -- 所有写操作只通过本文件的 SECURITY DEFINER 函数。
 -- 执行顺序：01_schema.sql -> 本文件 -> 03_rls_grants_seed.sql -> 04_verify.sql
@@ -187,7 +187,7 @@ $$;
 -- B. 登录 / 资料 / 密码
 -- ============================================================
 
--- 登录前取密码盐；未知学号返回确定性假盐，避免账号枚举
+-- 登录前取密码盐；未知用户号返回确定性假盐，避免账号枚举
 create or replace function public.get_login_salt(p_student_id text)
 returns jsonb
 language plpgsql
@@ -314,16 +314,16 @@ begin
   end if;
 
   if char_length(v_name) < 2 or char_length(v_name) > 50 then
-    return public.api_error('INVALID_NAME', '姓名需为 2-50 个字符');
+    return public.api_error('INVALID_NAME', '用户名需为 2-50 个字符');
   end if;
   if v_name ~ '[[:cntrl:]]' then
-    return public.api_error('INVALID_NAME', '姓名包含非法字符');
+    return public.api_error('INVALID_NAME', '用户名包含非法字符');
   end if;
   if p_enrollment_year is null or p_enrollment_year < 2000 or p_enrollment_year > 2100 then
-    return public.api_error('INVALID_YEAR', '入学年份不合法');
+    return public.api_error('INVALID_YEAR', '账号兼容字段不合法');
   end if;
   if not exists (select 1 from public.majors m where m.code = v_major) then
-    return public.api_error('INVALID_MAJOR', '专业不合法');
+    return public.api_error('INVALID_MAJOR', '账号兼容字段不合法');
   end if;
 
   update public.profiles
@@ -427,7 +427,7 @@ begin
 end;
 $$;
 
--- 注销账号：必须同时输入完整学号 + “注销账号”四个字
+-- 注销账号：必须同时输入完整用户号 + “注销账号”四个字
 -- 会删除 auth.users 行，级联删除 profiles / classes / class_members /
 -- checkin_events / checkin_records / appeals / secrets / captcha tickets。
 create or replace function public.delete_my_account(
@@ -461,7 +461,7 @@ begin
   end if;
 
   if trim(coalesce(p_student_id, '')) <> v_student_id then
-    return public.api_error('STUDENT_ID_MISMATCH', '学号不匹配，请输入完整学号');
+    return public.api_error('STUDENT_ID_MISMATCH', '用户号不匹配，请输入完整用户号');
   end if;
 
   insert into public.audit_logs(actor_id, action, entity, entity_id, metadata)
@@ -480,7 +480,7 @@ end;
 $$;
 
 -- ============================================================
--- C. 班级
+-- C. 小组
 -- ============================================================
 create or replace function public.create_class(
   p_name text,
@@ -511,7 +511,7 @@ begin
   end if;
 
   if char_length(v_name) < 1 or char_length(v_name) > 50 then
-    return public.api_error('INVALID_NAME', '班级名称需为 1-50 个字符');
+    return public.api_error('INVALID_NAME', '小组名称需为 1-50 个字符');
   end if;
   if p_validity_seconds is null or p_validity_seconds < 3600 or p_validity_seconds > 31536000 then
     return public.api_error('INVALID_VALIDITY', '邀请码有效期需在 1 小时到 365 天之间');
@@ -594,20 +594,20 @@ begin
     return public.api_error('INVALID_CODE', '邀请码不存在');
   end if;
   if v_expires <= now() then
-    return public.api_error('INVITE_EXPIRED', '邀请码已过期，请联系班级创建者');
+    return public.api_error('INVITE_EXPIRED', '邀请码已过期，请联系组长');
   end if;
   if exists (
     select 1 from public.class_members m
     where m.class_id = v_class_id and m.user_id = v_uid
   ) then
-    return public.api_error('ALREADY_MEMBER', '你已经在该班级中，无需重复加入');
+    return public.api_error('ALREADY_MEMBER', '你已经在该小组中，无需重复加入');
   end if;
 
   begin
     insert into public.class_members(class_id, user_id, role)
     values (v_class_id, v_uid, 'member');
   exception when unique_violation then
-    return public.api_error('ALREADY_MEMBER', '你已经在该班级中，无需重复加入');
+    return public.api_error('ALREADY_MEMBER', '你已经在该小组中，无需重复加入');
   end;
 
   -- 只为“未来未开始”的活动补参与记录；已开始/已结束不追溯
@@ -631,6 +631,79 @@ begin
     'name', v_class_name,
     'owner_id', v_owner_id,
     'owner_name', v_owner_name
+  ));
+end;
+$$;
+
+-- 按用户号添加成员：仅组长可用；无需邀请码，也不消耗人机验证票据。
+create or replace function public.add_class_member_by_student_id(
+  p_class_id uuid,
+  p_student_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_student_id text := trim(coalesce(p_student_id, ''));
+  v_user_id uuid;
+  v_full_name text;
+begin
+  if v_uid is null then
+    return public.api_error('UNAUTHENTICATED', '请先登录');
+  end if;
+  if not public.is_class_owner(p_class_id, v_uid) then
+    return public.api_error('FORBIDDEN', '只有组长可以添加成员');
+  end if;
+  if v_student_id !~ '^[0-9]{12}$' then
+    return public.api_error('INVALID_STUDENT_ID', '请输入 12 位用户号');
+  end if;
+
+  select p.id, p.full_name
+  into v_user_id, v_full_name
+  from public.profiles p
+  where p.student_id = v_student_id;
+
+  if v_user_id is null then
+    return public.api_error('USER_NOT_FOUND', '该用户号不存在');
+  end if;
+  if v_user_id = v_uid then
+    return public.api_error('ALREADY_MEMBER', '不能重复添加自己');
+  end if;
+  if exists (
+    select 1 from public.class_members m
+    where m.class_id = p_class_id and m.user_id = v_user_id
+  ) then
+    return public.api_error('ALREADY_MEMBER', '该用户已在小组中');
+  end if;
+
+  begin
+    insert into public.class_members(class_id, user_id, role)
+    values (p_class_id, v_user_id, 'member');
+  exception when unique_violation then
+    return public.api_error('ALREADY_MEMBER', '该用户已在小组中');
+  end;
+
+  -- 只为“未来未开始”的活动补参与记录；已开始/已结束不追溯。
+  insert into public.checkin_records(event_id, user_id, status)
+  select e.id, v_user_id, 'absent'
+  from public.checkin_events e
+  where e.class_id = p_class_id and e.start_at > now()
+  on conflict (event_id, user_id) do nothing;
+
+  insert into public.audit_logs(actor_id, action, entity, entity_id, metadata)
+  values (
+    v_uid, 'add_class_member', 'class', p_class_id,
+    jsonb_build_object('target_user_id', v_user_id, 'target_student_id', v_student_id)
+  );
+
+  return public.api_ok(jsonb_build_object(
+    'user_id', v_user_id,
+    'student_id', v_student_id,
+    'full_name', v_full_name,
+    'role', 'member'
   ));
 end;
 $$;
@@ -720,10 +793,10 @@ begin
 
   select * into v_class from public.classes where id = p_class_id;
   if v_class.id is null then
-    return public.api_error('NOT_FOUND', '班级不存在');
+    return public.api_error('NOT_FOUND', '小组不存在');
   end if;
   if not public.is_class_member(p_class_id, v_uid) and v_class.owner_id <> v_uid then
-    return public.api_error('FORBIDDEN', '你不是该班级成员');
+    return public.api_error('FORBIDDEN', '你不是该小组成员');
   end if;
 
   select m.role into v_my_role
@@ -788,7 +861,7 @@ begin
     return public.api_error('UNAUTHENTICATED', '请先登录');
   end if;
   if not public.is_class_owner(p_class_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只有班级创建者可以查看全班出勤');
+    return public.api_error('FORBIDDEN', '只有组长可以查看全班出勤');
   end if;
 
   with member_rows as (
@@ -858,13 +931,13 @@ begin
     return public.api_error('UNAUTHENTICATED', '请先登录');
   end if;
   if not public.is_class_owner(p_class_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只有班级创建者可以查看成员出勤');
+    return public.api_error('FORBIDDEN', '只有组长可以查看成员出勤');
   end if;
   if not exists (
     select 1 from public.class_members m
     where m.class_id = p_class_id and m.user_id = p_user_id
   ) then
-    return public.api_error('NOT_MEMBER', '该用户不在班级中');
+    return public.api_error('NOT_MEMBER', '该用户不在小组中');
   end if;
 
   select public.api_ok(jsonb_build_object(
@@ -925,16 +998,16 @@ begin
     return public.api_error('UNAUTHENTICATED', '请先登录');
   end if;
   if not public.is_class_owner(p_class_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只有班级创建者可以移除成员');
+    return public.api_error('FORBIDDEN', '只有组长可以移除成员');
   end if;
   if p_user_id = v_uid then
-    return public.api_error('CANNOT_KICK_OWNER', '不能移除班级创建者');
+    return public.api_error('CANNOT_KICK_OWNER', '不能移除组长');
   end if;
   if not exists (
     select 1 from public.class_members m
     where m.class_id = p_class_id and m.user_id = p_user_id and m.role = 'member'
   ) then
-    return public.api_error('NOT_MEMBER', '该用户不是班级普通成员');
+    return public.api_error('NOT_MEMBER', '该用户不是小组普通成员');
   end if;
 
   select full_name into v_target_name from public.profiles where id = p_user_id;
@@ -973,7 +1046,7 @@ begin
     return public.api_error('UNAUTHENTICATED', '请先登录');
   end if;
   if not public.is_class_owner(p_class_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只有班级创建者可以删除班级');
+    return public.api_error('FORBIDDEN', '只有组长可以删除小组');
   end if;
 
   select name into v_name from public.classes where id = p_class_id;
@@ -1009,10 +1082,10 @@ begin
   where m.class_id = p_class_id and m.user_id = v_uid;
 
   if v_role is null then
-    return public.api_error('NOT_MEMBER', '你不在该班级中');
+    return public.api_error('NOT_MEMBER', '你不在该小组中');
   end if;
   if v_role = 'owner' then
-    return public.api_error('OWNER_CANNOT_LEAVE', '班级创建者不能退出，请删除班级');
+    return public.api_error('OWNER_CANNOT_LEAVE', '组长不能退出，请删除小组');
   end if;
 
   delete from public.checkin_records r
@@ -1072,7 +1145,7 @@ begin
     return public.api_error('UNAUTHENTICATED', '请先登录');
   end if;
   if not public.is_class_owner(p_class_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只能给自己创建的班级发布签到');
+    return public.api_error('FORBIDDEN', '只能给自己创建的小组发布签到');
   end if;
 
   if char_length(v_title) < 2 or char_length(v_title) > 60 then
@@ -1458,7 +1531,7 @@ begin
     return public.api_error('UNAUTHENTICATED', '请先登录');
   end if;
   if not public.is_event_creator(p_event_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只有活动创建者可以查看签到码');
+    return public.api_error('FORBIDDEN', '只有活动组长可以查看签到码');
   end if;
 
   select e.start_at, e.end_at, e.slice_seconds
@@ -1638,7 +1711,7 @@ begin
     return public.api_error('UNAUTHENTICATED', '请先登录');
   end if;
   if not public.is_event_creator(p_event_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只有活动创建者可以结束签到');
+    return public.api_error('FORBIDDEN', '只有活动组长可以结束签到');
   end if;
 
   select start_at, end_at, title into v_start, v_end, v_title
@@ -1704,7 +1777,7 @@ begin
     return public.api_error('INVALID_NOTE', '备注不能超过 500 个字符');
   end if;
   if not public.is_event_creator(p_event_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只有活动创建者可以修改签到状态');
+    return public.api_error('FORBIDDEN', '只有活动组长可以修改签到状态');
   end if;
 
   select r.id, r.status, e.start_at, e.end_at
@@ -1792,7 +1865,7 @@ begin
     return public.api_error('UNAUTHENTICATED', '请先登录');
   end if;
   if not public.is_event_creator(p_event_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只有活动创建者可以删除签到');
+    return public.api_error('FORBIDDEN', '只有活动组长可以删除签到');
   end if;
 
   select start_at, title into v_start, v_title
@@ -2322,7 +2395,7 @@ begin
     return public.api_error('NOT_FOUND', '补签申请不存在');
   end if;
   if v_creator <> v_uid then
-    return public.api_error('FORBIDDEN', '只有活动创建者可以审批');
+    return public.api_error('FORBIDDEN', '只有活动组长可以审批');
   end if;
   if v_applicant = v_uid then
     return public.api_error('CANNOT_REVIEW_SELF', '不能审批自己的补签申请');
@@ -2436,7 +2509,7 @@ begin
     return public.api_error('UNAUTHENTICATED', '请先登录');
   end if;
   if not public.is_event_creator(p_event_id, v_uid) then
-    return public.api_error('FORBIDDEN', '只有活动创建者可以查看结果');
+    return public.api_error('FORBIDDEN', '只有活动组长可以查看结果');
   end if;
   if not exists (select 1 from public.checkin_events e where e.id = p_event_id) then
     return public.api_error('NOT_FOUND', '活动不存在');

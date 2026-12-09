@@ -18,18 +18,18 @@
             <text class="identity__name">{{ profile.full_name }}</text>
             <text class="identity__id">{{ profile.student_id }}</text>
             <text class="identity__meta">
-              {{ profile.enrollment_year }} 级 · {{ profile.major_name }}
+              点击下方管理小组与签到
             </text>
           </view>
         </view>
         <view class="identity__stats">
           <view class="stat">
             <text class="stat__num">{{ profile.created_classes }}</text>
-            <text class="stat__label">创建班级</text>
+            <text class="stat__label">创建小组</text>
           </view>
           <view class="stat">
             <text class="stat__num">{{ profile.joined_classes }}</text>
-            <text class="stat__label">加入班级</text>
+            <text class="stat__label">加入小组</text>
           </view>
           <view class="stat">
             <text class="stat__num">{{ profile.published_events }}</text>
@@ -52,7 +52,7 @@
           <view class="menu__item" @click="goClassList('owner')">
             <text class="menu__icon">◈</text>
             <view class="menu__text">
-              <text class="menu__title">我创建的班级</text>
+              <text class="menu__title">我创建的小组</text>
               <text class="menu__desc">成员、出勤统计与 CSV 导出</text>
             </view>
             <text class="menu__arrow">›</text>
@@ -61,8 +61,8 @@
           <view class="menu__item" @click="goClassList('member')">
             <text class="menu__icon">◇</text>
             <view class="menu__text">
-              <text class="menu__title">我加入的班级</text>
-              <text class="menu__desc">查看班级与自己的出勤</text>
+              <text class="menu__title">我加入的小组</text>
+              <text class="menu__desc">查看小组与自己的出勤</text>
             </view>
             <text class="menu__arrow">›</text>
           </view>
@@ -89,7 +89,7 @@
             <text class="menu__icon">⚙</text>
             <view class="menu__text">
               <text class="menu__title">个人账号设置</text>
-              <text class="menu__desc">修改姓名、年级、专业与密码</text>
+              <text class="menu__desc">修改用户名与密码</text>
             </view>
             <text class="menu__arrow">›</text>
           </view>
@@ -100,11 +100,11 @@
 
       <view class="danger-zone">
         <text class="danger-zone__title">账号安全</text>
-        <text class="danger-zone__desc">注销后账号、班级、签到与补签记录将被永久删除，无法恢复。</text>
+        <text class="danger-zone__desc">注销后账号、小组、签到与补签记录将被永久删除，无法恢复。</text>
         <button class="danger-btn" @click="goDeleteAccount">注销账号</button>
       </view>
 
-      <text class="profile-foot">VALENCIA UNIVERSITY · CHECK-IN</text>
+      <text class="profile-foot">我懂签到 · 通用签到</text>
     </view>
 
     <ActionSheet
@@ -130,14 +130,14 @@ const profile = computed(() => auth.profile.value)
 const sheetVisible = ref(false)
 const sheetItems = [
   { key: 'publish', icon: '＋', label: '发布签到', desc: '发布一场新的签到活动' },
-  { key: 'create', icon: '◈', label: '新建班级', desc: '创建班级并生成邀请码' },
-  { key: 'join', icon: '⌘', label: '加入班级', desc: '输入 8 位邀请码' }
+  { key: 'create', icon: '◈', label: '新建小组', desc: '创建小组并生成邀请码' },
+  { key: 'join', icon: '⌘', label: '加入小组', desc: '输入 8 位邀请码' }
 ]
 const pendingAppeals = computed(() => Number(profile.value && profile.value.pending_received_appeals) || 0)
 const myPendingAppeals = computed(() => Number(profile.value && profile.value.my_pending_appeals) || 0)
 
 const avatarText = computed(() => {
-  const n = profile.value && profile.value.full_name ? profile.value.full_name : '瓦'
+  const n = profile.value && profile.value.full_name ? profile.value.full_name : '签'
   return n.slice(0, 1)
 })
 

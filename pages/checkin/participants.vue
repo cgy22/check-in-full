@@ -50,7 +50,7 @@
               {{ ending ? '结束中…' : '提前结束签到' }}
             </button>
             <text v-if="eventStatus === 'upcoming'" class="summary-hint">
-              签到开始后，创建者可以手动调整成员状态。
+              签到开始后，组长可以手动调整成员状态。
             </text>
             <text v-else class="summary-hint">
               手动调整会记录审计日志；设为已签到后不计入扫码/数字码人数。
@@ -69,7 +69,7 @@
             <view v-for="item in items" :key="item.record_id" class="member-row">
               <view class="member-row__main">
                 <text class="member-row__name">{{ item.full_name }}</text>
-                <text class="member-row__meta">{{ item.student_id }} · {{ item.enrollment_year }} 级 · {{ item.major_name }}</text>
+                <text class="member-row__meta">用户号 {{ item.student_id }}</text>
                 <text v-if="item.checked_in_at" class="member-row__time">
                   {{ formatTime(item.checked_in_at) }}
                   <text v-if="item.method === 'makeup'"> · 补签/手动</text>

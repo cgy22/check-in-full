@@ -1,6 +1,6 @@
 # H5 cache policy.
 # Upload this file to:
-#   /valencia/check-in/.htaccess
+#   /checkin/.htaccess
 # It must be next to index.html.
 
 # Apache 2.2 / 2.4 compatible.
@@ -18,7 +18,7 @@
 </IfModule>
 
 <IfModule mod_setenvif.c>
-    SetEnvIf Request_URI "^/valencia/check-in/assets/" VU_HASHED_ASSET
+    SetEnvIf Request_URI "^/checkin/assets/" VU_HASHED_ASSET
 </IfModule>
 
 <IfModule mod_headers.c>

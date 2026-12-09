@@ -17,7 +17,7 @@ are derived from **Microsoft Fluent UI Emoji**.
 - License: https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE
 - Copyright: Microsoft Corporation.
 
-These four images are **not covered by the private license of this project**. They remain under the MIT License and their original copyright notice. The private license applies only to the remaining parts of this project.
+These four images are **not covered by the proprietary license of this project**. They remain under the MIT License and their original copyright notice. The proprietary license applies only to the remaining parts of this project.
 
 ---
 
@@ -51,4 +51,4 @@ SOFTWARE.
 
 ## 🇨🇳 中文说明
 
-本仓库 `static/tabbar/` 下的四张图标来自 Microsoft Fluent UI Emoji，按 MIT 协议使用。这四张图片不在本仓库私有许可证的声明范围内，仍适用上述 MIT 许可证与 Microsoft Corporation 的版权声明。
+本仓库 `static/tabbar/` 下的四张图标来自 Microsoft Fluent UI Emoji，按 MIT 协议使用。这四张图片不在本仓库专有许可证的声明范围内，仍适用上述 MIT 许可证与 Microsoft Corporation 的版权声明。

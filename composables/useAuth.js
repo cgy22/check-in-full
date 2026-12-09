@@ -27,7 +27,7 @@ import {
   isValidName
 } from '../utils/validators'
 import { STUDENT_EMAIL_DOMAIN } from '../utils/config'
-import { MAJORS } from '../utils/constants'
+import { DEFAULT_ACCOUNT_MAJOR_CODE, DEFAULT_ACCOUNT_NAME_PREFIX } from '../utils/constants'
 import { makeError } from '../utils/http'
 import { resetHomeCache } from '../utils/homeCache'
 
@@ -43,14 +43,14 @@ function emailForStudentId(studentId) {
   return `${studentId}@${STUDENT_EMAIL_DOMAIN}`
 }
 
-function majorName(code) {
-  const m = MAJORS.find(x => x.code === code)
-  return m ? m.name : code
+function defaultUserName(studentId) {
+  return `${DEFAULT_ACCOUNT_NAME_PREFIX}${String(studentId || '').slice(-4)}`
 }
 
-function generateStudentId(enrollmentYear, majorCode) {
+function generateStudentId() {
+  const year = new Date().getFullYear()
   const suffix = String(randomInt(1000000)).padStart(6, '0')
-  return `${enrollmentYear}${majorCode}${suffix}`
+  return `${year}${DEFAULT_ACCOUNT_MAJOR_CODE}${suffix}`
 }
 
 function passwordHash(salt, password) {
@@ -73,13 +73,13 @@ function mapAuthError(err) {
     return makeError('CAPTCHA_FAILED', '人机验证失败，请重新验证')
   }
   if (/already registered|already been registered|user already exists/i.test(msg)) {
-    return makeError('STUDENT_ID_TAKEN', '学号生成冲突，请重新点击注册再试一次')
+    return makeError('STUDENT_ID_TAKEN', '用户号生成冲突，请重新点击注册再试一次')
   }
   if (/email not confirmed/i.test(msg)) {
     return makeError('EMAIL_CONFIRM_ON', '请在 Supabase 关闭 Confirm email 后再注册')
   }
   if (/invalid login credentials/i.test(msg)) {
-    return makeError('INVALID_CREDENTIALS', '学号或密码错误')
+    return makeError('INVALID_CREDENTIALS', '用户号或密码错误')
   }
   if (/database error saving new user/i.test(msg)) {
     return makeError('PROFILE_CREATE_FAILED', '注册信息写入失败，请检查数据库触发器')
@@ -118,7 +118,7 @@ function profileFromSession(raw, fallbackStudentId) {
     full_name: String(meta.full_name || ''),
     enrollment_year: meta.enrollment_year ? Number(meta.enrollment_year) : null,
     major_code: String(meta.major_code || ''),
-    major_name: majorName(meta.major_code),
+    major_name: '',
     created_at: u.created_at || null
   }
 }
@@ -171,7 +171,7 @@ async function restore() {
 async function login(studentIdRaw, password, captchaToken) {
   const studentId = normalizeStudentId(studentIdRaw)
   if (!isValidStudentId(studentId)) {
-    throw makeError('INVALID_STUDENT_ID', '请输入 12 位学号')
+    throw makeError('INVALID_STUDENT_ID', '请输入 12 位用户号')
   }
   if (!isValidPassword(password)) {
     throw makeError('INVALID_PASSWORD', '密码至少 8 位且同时包含字母和数字')
@@ -209,9 +209,9 @@ async function login(studentIdRaw, password, captchaToken) {
 }
 
 async function register(form, captchaToken) {
-  const fullName = String(form.fullName || '').trim()
-  if (!isValidName(fullName)) {
-    throw makeError('INVALID_NAME', '姓名需为 2-50 个字符')
+  const inputName = String(form.fullName || '').trim()
+  if (inputName && !isValidName(inputName)) {
+    throw makeError('INVALID_NAME', '用户名需为 2-50 个字符')
   }
   if (!isValidPassword(form.password)) {
     throw makeError('INVALID_PASSWORD', '密码至少 8 位且同时包含字母和数字')
@@ -222,7 +222,8 @@ async function register(form, captchaToken) {
 
   busy.value = true
   try {
-    const studentId = generateStudentId(form.enrollmentYear, form.majorCode)
+    const studentId = generateStudentId()
+    const fullName = inputName || defaultUserName(studentId)
     const salt = randomHex(16)
     const hash = passwordHash(salt, form.password)
 
@@ -233,8 +234,9 @@ async function register(form, captchaToken) {
       metadata: {
         student_id: studentId,
         full_name: fullName,
-        enrollment_year: Number(form.enrollmentYear),
-        major_code: form.majorCode,
+        // 以下两个字段仅用于兼容既有数据库约束，不对用户展示。
+        enrollment_year: new Date().getFullYear(),
+        major_code: DEFAULT_ACCOUNT_MAJOR_CODE,
         password_salt: salt
       }
     })
@@ -258,7 +260,7 @@ async function register(form, captchaToken) {
     }
     saveLastStudentId(studentId)
     resetHomeCache()
-    return { studentId, profile: profile.value, majorName: majorName(form.majorCode) }
+    return { studentId, profile: profile.value, userName: fullName }
   } catch (e) {
     throw mapAuthError(e)
   } finally {

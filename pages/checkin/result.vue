@@ -61,7 +61,7 @@
             <view v-for="item in items" :key="item.record_id" class="member-row">
               <view class="member-row__main">
                 <text class="member-row__name">{{ item.full_name }}</text>
-                <text class="member-row__meta">{{ item.student_id }} · {{ item.enrollment_year }} 级 · {{ item.major_name }}</text>
+                <text class="member-row__meta">用户号 {{ item.student_id }}</text>
                 <text v-if="item.checked_in_at" class="member-row__time">
                   {{ formatTime(item.checked_in_at) }}
                   <text v-if="item.is_late_slice"> · 上一轮码</text>
@@ -140,12 +140,10 @@ async function load() {
 
 function exportResult() {
   if (!event.value) return
-  const headers = ['学号', '姓名', '年级', '专业', '状态', '方式', '上一轮码', '签到时间', '距离(米)', '设备', '补签状态']
+  const headers = ['用户号', '用户名', '状态', '方式', '上一轮码', '签到时间', '距离(米)', '设备', '补签状态']
   const rows = items.value.map(x => [
     x.student_id,
     x.full_name,
-    x.enrollment_year,
-    x.major_name,
     x.status === 'present' ? '已签到' : '未签到',
     x.method === 'makeup' ? '补签' : (x.method === 'qr' ? '二维码' : (x.method === 'code' ? '六位数字' : '')),
     x.is_late_slice ? '是' : '否',

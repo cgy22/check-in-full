@@ -52,7 +52,7 @@
           <view class="form-card__body">
             <text class="section-title">补签理由</text>
             <text class="section-desc">
-              请说明未签到的原因（10–500 字），创建者会收到申请并审批。每次申请都会占用一次机会。
+              请说明未签到的原因（10–500 字），组长会收到申请并审批。每次申请都会占用一次机会。
             </text>
 
             <textarea
@@ -169,7 +169,7 @@ const blockedTitle = computed(() => {
 })
 
 const blockedText = computed(() => {
-  if (pendingAppeal.value) return '创建者还没有处理你的申请，请等待审批结果。'
+  if (pendingAppeal.value) return '组长还没有处理你的申请，请等待审批结果。'
   if (approvedAppeal.value) return '该场签到已通过补签，无需重复申请。'
   if (appeals.value.length >= 3) return '已使用 3 次补签申请，不能继续申请。'
   return '当前签到记录不支持补签申请。'

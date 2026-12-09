@@ -21,7 +21,7 @@
       <template v-else>
         <MicaCard class="summary-card">
           <view class="summary-card__body">
-            <text class="summary-title">班级出勤概览</text>
+            <text class="summary-title">小组出勤概览</text>
             <text class="summary-desc">只统计已结束的签到，发布者不计入。</text>
             <view class="summary-grid">
               <view class="summary-item">
@@ -37,7 +37,7 @@
                 <text class="summary-label">平均出勤率</text>
               </view>
             </view>
-            <button class="export-btn" @click="exportAttendance">导出班级出勤 CSV</button>
+            <button class="export-btn" @click="exportAttendance">导出小组出勤 CSV</button>
           </view>
         </MicaCard>
 
@@ -49,13 +49,13 @@
             </view>
 
             <view v-if="items.length === 0" class="empty">
-              <text class="empty__text">班级里还没有普通成员，或还没有已结束的签到。</text>
+              <text class="empty__text">小组里还没有普通成员，或还没有已结束的签到。</text>
             </view>
 
             <view v-for="item in items" :key="item.user_id" class="member-row" @click="openMember(item)">
               <view class="member-row__main">
                 <text class="member-row__name">{{ item.full_name }}</text>
-                <text class="member-row__meta">{{ item.student_id }} · {{ item.enrollment_year }} 级 · {{ item.major_name }}</text>
+                <text class="member-row__meta">用户号 {{ item.student_id }}</text>
               </view>
               <view class="member-row__right">
                 <text class="member-row__rate">{{ rateText(item.attendance_rate) }}</text>
@@ -131,19 +131,17 @@ function openMember(item) {
 }
 
 function exportAttendance() {
-  const headers = ['学号', '姓名', '年级', '专业', '应签次数', '已签次数', '补签次数', '未签次数', '出勤率']
+  const headers = ['用户号', '用户名', '应签次数', '已签次数', '补签次数', '未签次数', '出勤率']
   const rows = items.value.map(x => [
     x.student_id,
     x.full_name,
-    x.enrollment_year,
-    x.major_name,
     x.total || 0,
     x.present || 0,
     x.makeup || 0,
     x.absent || 0,
     rateText(x.attendance_rate)
   ])
-  exportCsv(`班级出勤-${className.value || classId.value}.csv`, headers, rows)
+  exportCsv(`小组出勤-${className.value || classId.value}.csv`, headers, rows)
 }
 
 onLoad(options => {

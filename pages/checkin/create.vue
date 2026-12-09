@@ -5,7 +5,7 @@
 
     <view class="create-shell">
       <view v-if="loadingClasses" class="state">
-        <text class="state__text">加载班级中…</text>
+        <text class="state__text">加载小组中…</text>
       </view>
 
       <MicaCard v-else-if="classesError" class="state-card">
@@ -19,9 +19,9 @@
       <MicaCard v-else-if="classes.length === 0" class="state-card">
         <view class="state">
           <view class="state__icon">◈</view>
-          <text class="state__title">还没有创建的班级</text>
-          <text class="state__text">发布签到只能选择你创建的班级。先新建一个班级，再回来发布。</text>
-          <button class="state__btn" @click="goCreateClass">新建班级</button>
+          <text class="state__title">还没有创建的小组</text>
+          <text class="state__text">发布签到只能选择你创建的小组。先新建一个小组，再回来发布。</text>
+          <button class="state__btn" @click="goCreateClass">新建小组</button>
         </view>
       </MicaCard>
 
@@ -33,7 +33,7 @@
 
           <view class="summary">
             <view class="summary__row">
-              <text class="summary__label">班级</text>
+              <text class="summary__label">小组</text>
               <text class="summary__value">{{ successInfo.className }}</text>
             </view>
             <view class="summary__row">
@@ -60,7 +60,7 @@
           <text class="success__note">
             {{
               successInfo.timeMode === 'duration'
-                ? `签到已立即开始，持续 ${successInfo.durationMinutes} 分钟，班级成员现在即可签到。`
+                ? `签到已立即开始，持续 ${successInfo.durationMinutes} 分钟，小组成员现在即可签到。`
                 : (successInfo.isSurprise
                     ? '突击签到在开始前对参与者不可见，开始瞬间进入正在签到。'
                     : '签到已进入未开始列表，开始后自动进入正在签到。')
@@ -82,7 +82,7 @@
               v-model="title"
               class="field__input"
               maxlength="60"
-              placeholder="例如：周五班会签到"
+              placeholder="例如：周五团队签到"
               placeholder-class="field__placeholder"
             />
           </view>
@@ -99,7 +99,7 @@
             <text class="field__count">{{ description.length }}/1000</text>
           </view>
 
-          <text class="section-title section-title--gap">时间与班级</text>
+          <text class="section-title section-title--gap">时间与小组</text>
 
           <view class="field">
             <text class="field__label">时区</text>
@@ -200,7 +200,7 @@
           <text class="field__hint">发布后首页和详情按你的设备本地时区显示时间。</text>
 
           <view class="field">
-            <text class="field__label">签到班级</text>
+            <text class="field__label">签到小组</text>
             <picker
               mode="selector"
               :range="classes"
@@ -208,9 +208,9 @@
               :value="selectedClassIndex"
               @change="onClassChange"
             >
-              <view class="picker-box">{{ selectedClass ? selectedClass.name : '请选择班级' }}</view>
+              <view class="picker-box">{{ selectedClass ? selectedClass.name : '请选择小组' }}</view>
             </picker>
-            <text class="field__hint">只能选择你创建的班级。</text>
+            <text class="field__hint">只能选择你创建的小组。</text>
           </view>
 
           <text class="section-title section-title--gap">签到规则</text>
@@ -283,7 +283,7 @@
           <button class="primary-btn" :disabled="submitting || !canSubmit" @click="submit">
             {{ submitting ? '发布中…' : '发布签到' }}
           </button>
-          <text class="form-note">发布后签到记录会立即为班级成员生成，未签到者活动结束后进入“未签到”。</text>
+          <text class="form-note">发布后签到记录会立即为小组成员生成，未签到者活动结束后进入“未签到”。</text>
         </view>
       </MicaCard>
     </view>
@@ -373,7 +373,7 @@ const selectedClass = computed(() => classes.value[selectedClassIndex.value] || 
 function defaultTitleForClass(cls) {
   const name = String((cls && cls.name) || '').trim()
   if (!name) return ''
-  return name.endsWith('班') ? `${name}签到` : `${name}班签到`
+  return `${name}签到`
 }
 
 function applyAutoTitle(force = false) {
@@ -482,7 +482,7 @@ function resetCaptcha() {
 
 async function submit() {
   if (!selectedClass.value) {
-    uni.showToast({ title: '请选择班级', icon: 'none' })
+    uni.showToast({ title: '请选择小组', icon: 'none' })
     return
   }
   const t = title.value.trim() || defaultTitleForClass(selectedClass.value)

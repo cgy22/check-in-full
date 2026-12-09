@@ -6,7 +6,7 @@
     <view class="home-shell">
       <view class="home-top">
         <view>
-          <text class="home-eyebrow">VALENCIA UNIVERSITY</text>
+          <text class="home-eyebrow">我懂签到 · CHECK IN</text>
           <text class="home-title">签到</text>
         </view>
         <view class="home-actions">
@@ -22,7 +22,7 @@
           <view class="welcome-left">
             <text class="welcome-hello">你好，{{ profile.full_name }}</text>
             <text class="welcome-meta">
-              {{ profile.student_id }} · {{ profile.enrollment_year }} 级 · {{ profile.major_name }}
+              用户号 {{ profile.student_id }}
             </text>
           </view>
           <view class="welcome-badge">已登录</view>
@@ -89,7 +89,7 @@
         />
       </view>
 
-      <text class="home-foot">VALENCIA UNIVERSITY · CHECK-IN</text>
+      <text class="home-foot">我懂签到 · 通用签到</text>
     </view>
 
     <ActionSheet
@@ -142,13 +142,13 @@ const events = computed(() => {
 
 const sheetItems = [
   { key: 'publish', icon: '＋', label: '发布签到', desc: '发布一场新签到' },
-  { key: 'create', icon: '◈', label: '新建班级', desc: '创建班级并生成邀请码' },
-  { key: 'join', icon: '⌘', label: '加入班级', desc: '输入 8 位邀请码' }
+  { key: 'create', icon: '◈', label: '新建小组', desc: '创建小组并生成邀请码' },
+  { key: 'join', icon: '⌘', label: '加入小组', desc: '输入 8 位邀请码' }
 ]
 
 const profile = computed(() => auth.profile.value)
 const avatarText = computed(() => {
-  const n = profile.value && profile.value.full_name ? profile.value.full_name : '瓦'
+  const n = profile.value && profile.value.full_name ? profile.value.full_name : '签'
   return n.slice(0, 1)
 })
 

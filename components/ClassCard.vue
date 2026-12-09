@@ -3,7 +3,7 @@
     <view class="class-card__top">
       <text class="class-card__name">{{ item.name }}</text>
       <text class="class-card__role" :class="{ 'class-card__role--owner': item.my_role === 'owner' }">
-        {{ item.my_role === 'owner' ? '创建者' : '成员' }}
+        {{ item.my_role === 'owner' ? '组长' : '成员' }}
       </text>
     </view>
 

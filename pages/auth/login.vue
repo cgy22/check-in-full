@@ -6,24 +6,24 @@
 
     <view class="auth-shell">
       <view class="brand">
-        <view class="brand__mark">Va</view>
-        <text class="brand__title">瓦莱希雅大学</text>
-        <text class="brand__sub">VALENCIA UNIVERSITY · 签到系统</text>
+        <view class="brand__mark">签</view>
+        <text class="brand__title">我懂签到</text>
+        <text class="brand__sub">通用签到 · CHECK IN</text>
       </view>
 
       <MicaCard class="auth-card">
         <view class="auth-card__body">
           <text class="auth-heading">登录</text>
-          <text class="auth-desc">使用学号和密码进入校园签到</text>
+          <text class="auth-desc">使用用户号和密码登录，随时发起或参与签到</text>
 
           <view class="field">
-            <text class="field__label">学号</text>
+            <text class="field__label">用户号</text>
             <input
               v-model="studentId"
               class="field__input"
               type="number"
               maxlength="12"
-              placeholder="请输入 12 位学号"
+              placeholder="请输入 12 位用户号"
               placeholder-class="field__placeholder"
             />
           </view>
@@ -70,11 +70,11 @@
             <text class="auth-link" @click="goRegister">还没有账号？注册</text>
           </view>
 
-          <text class="auth-note">学号是唯一登录账号；系统未绑定手机/邮箱，忘记学号或密码将无法找回</text>
+          <text class="auth-note">用户号是唯一登录账号；系统未绑定手机/邮箱，忘记用户号或密码将无法找回</text>
         </view>
       </MicaCard>
 
-      <text class="footer">Valencia University · Check-in Platform</text>
+      <text class="footer">我懂签到 · 通用签到</text>
     </view>
   </view>
 </template>
@@ -130,7 +130,7 @@ function resetCaptcha() {
 
 async function submit() {
   if (!canSubmit.value || submitting.value) {
-    uni.showToast({ title: isApp ? '请填写学号和密码' : '请填写学号、密码并完成人机验证', icon: 'none' })
+    uni.showToast({ title: isApp ? '请填写用户号和密码' : '请填写用户号、密码并完成人机验证', icon: 'none' })
     return
   }
   submitting.value = true

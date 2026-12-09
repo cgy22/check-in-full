@@ -34,7 +34,7 @@
         <view class="state">
           <view class="state__icon">✎</view>
           <text class="state__title">暂无补签申请</text>
-          <text class="state__text">学生提交补签申请后，会出现在这里。</text>
+          <text class="state__text">用户提交补签申请后，会出现在这里。</text>
         </view>
       </MicaCard>
 

@@ -13,24 +13,24 @@
           <view class="danger-icon">!</view>
           <text class="delete-title">这是不可逆操作</text>
           <text class="delete-desc">
-            注销后，你的个人资料、创建的班级、发布的签到、签到记录、补签申请都会被永久删除，无法恢复。
+            注销后，你的个人资料、创建的小组、发布的签到、签到记录、补签申请都会被永久删除，无法恢复。
           </text>
 
           <view class="delete-warning">
             <text class="delete-warning__title">请确认你已备份需要的信息</text>
             <text class="delete-warning__text">
-              如果你创建了班级，班级和班级内所有签到都会一起消失；其他成员也会失去这些记录。
+              如果你创建了小组，小组和小组内所有签到都会一起消失；其他成员也会失去这些记录。
             </text>
           </view>
 
           <view class="form">
-            <text class="form__label">第 1 步：输入你的完整学号</text>
+            <text class="form__label">第 1 步：输入你的完整用户号</text>
             <input
               v-model="studentIdConfirm"
               class="form__input"
               type="number"
               maxlength="12"
-              placeholder="请输入 12 位学号"
+              placeholder="请输入 12 位用户号"
               placeholder-class="form__placeholder"
             />
             <text class="form__hint">当前账号：{{ profile.student_id }}</text>
@@ -111,7 +111,7 @@ function submit() {
   if (!canDelete.value) return
   uni.showModal({
     title: '最终确认',
-    content: `即将永久注销学号 ${profile.value.student_id}。\n\n此操作不可恢复，确定继续吗？`,
+    content: `即将永久注销用户号 ${profile.value.student_id}。\n\n此操作不可恢复，确定继续吗？`,
     confirmText: '永久注销',
     confirmColor: '#b4432a',
     success: async res => {
